@@ -92,10 +92,34 @@ services:
     restart: unless-stopped
 
   # Dịch vụ mô phỏng: endpoint để Blackbox kiểm tra. Kịch bản S3: docker compose stop demo-app
+  demo-db:
+    image: postgres:16-alpine
+    container_name: n47-demo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD}
+    volumes:
+      - demo-db-data:/var/lib/postgresql/data
+      - ./demo-app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   demo-app:
-    image: nginx:${NGINX_VERSION}
+    build: ./demo-app
     container_name: n47-demo-app
     restart: unless-stopped
+    environment:
+      DB_PASSWORD: ${DEMO_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8000:8000"     # chỉ mở trên localhost, giống các service khác
+    depends_on:
+      demo-db:
+        condition: service_healthy
 
   # "Máy chủ" Ubuntu để gây tải CPU (kịch bản S1). Xem README.
   ubuntu-target:
@@ -108,3 +132,4 @@ volumes:
   prometheus-data:
   alertmanager-data:
   grafana-data:
+  demo-db-data:
