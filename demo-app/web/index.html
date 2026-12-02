@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <title>n47 demo-app</title>
+    <style>
+    body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    button { margin: .25rem .25rem .25rem 0; padding: .4rem .8rem; }
+    pre { background: #f3f3f3; padding: 1rem; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>n47 demo-app (web → api → db)</h1>
+    <p>Trang thử cho lab giám sát. Chỉ dùng trong lab.</p>
+    <button onclick="call('GET','/health')">Kiểm tra /health</button>
+    <button onclick="call('GET','/api/items')">Xem items</button>
+    <button onclick="call('POST','/api/items?name=web')">Thêm item</button>
+    <button onclick="call('POST','/api/load/cpu?seconds=30&amp;workers=1')">Tải CPU 30 giây</button>
+    <button onclick="call('POST','/api/load/db?rows=1000')">Ghi 1000 dòng</button>
+    <pre id="out">Bấm một nút.</pre>
+<script>
+    async function call(method, url) {
+    const out = document.getElementById('out');
+    out.textContent = method + ' ' + url + ' ...';
+    try {
+        const r = await fetch(url, { method });
+        const t = await r.text();
+        out.textContent = method + ' ' + url + '\nHTTP ' + r.status + '\n' + t.slice(0, 2000);
+    } catch (e) {
+        out.textContent = method + ' ' + url + '\nLỗi: ' + e;
+    }
+    }
+</script>
+</body>
+</html>
