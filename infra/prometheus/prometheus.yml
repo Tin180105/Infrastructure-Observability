@@ -21,6 +21,11 @@ scrape_configs:
         labels:
           host: lab-host
 
+      # Host thứ hai (T27). Đổi IP nếu VM 2 đổi IP
+      - targets: ["192.168.109.50:9100"]
+        labels:
+          host: lab-host-2
+
   - job_name: cadvisor
     static_configs:
       - targets: ["cadvisor:8080"]
