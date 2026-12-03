@@ -91,36 +91,18 @@ services:
       - prometheus
     restart: unless-stopped
 
-  # Dịch vụ mô phỏng 3 tầng (web -> api -> db) để Blackbox kiểm tra.
+  # Dịch vụ mô phỏng 3 tầng (web -> api -> db). Web và api chạy ở host-01 (VM này),
+  # db chạy ở host-02 (VM2), xem docker-compose.host02.yml.
   # Kịch bản S3: docker compose stop demo-app
-  demo-db:
-    image: postgres:16-alpine
-    container_name: n47-demo-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: demo
-      POSTGRES_USER: demo
-      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD}
-    volumes:
-      - demo-db-data:/var/lib/postgresql/data
-      - ./demo-app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-
   demo-app:
     build: ./demo-app
     container_name: n47-demo-app
     restart: unless-stopped
     environment:
+      DB_HOST: ${DEMO_DB_HOST:?Đặt DEMO_DB_HOST (IP của VM2) trong .env}
       DB_PASSWORD: ${DEMO_DB_PASSWORD}
     ports:
-      - "127.0.0.1:8000:8000"     # chỉ mở trên localhost, giống các service khác
-    depends_on:
-      demo-db:
-        condition: service_healthy
+      - "127.0.0.1:8000:8000"
 
   demo-web:
     image: nginx:${NGINX_VERSION}
@@ -145,4 +127,3 @@ volumes:
   prometheus-data:
   alertmanager-data:
   grafana-data:
-  demo-db-data:

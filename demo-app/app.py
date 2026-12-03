@@ -1,5 +1,5 @@
 import os, time, multiprocessing as mp
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 import psycopg
 
@@ -7,6 +7,10 @@ DSN = (f"host={os.getenv('DB_HOST','demo-db')} dbname={os.getenv('DB_NAME','demo
        f"user={os.getenv('DB_USER','demo')} password={os.environ['DB_PASSWORD']} connect_timeout=2")
 MAX_SECONDS, MAX_WORKERS, MAX_ROWS = 60, 2, 10000   # giới hạn an toàn
 app = FastAPI(title="n47 demo-app")
+@app.exception_handler(psycopg.OperationalError)
+async def db_unreachable(request: Request, exc: psycopg.OperationalError):
+    # db chết hoặc không tới được: trả 503 thay vì 500
+    return JSONResponse({"status": "degraded", "db": "down"}, status_code=503)
 _procs: list[mp.Process] = []
 
 def _burn(deadline: float):
