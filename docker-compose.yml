@@ -93,11 +93,30 @@ services:
       - prometheus
     restart: unless-stopped
 
-  # Dịch vụ mô phỏng: endpoint để Blackbox kiểm tra. Kịch bản S3: docker compose stop demo-app
+  # Dịch vụ mô phỏng 3 tầng (web -> api -> db). Web và api chạy ở host-01 (VM này),
+  # db chạy ở host-02 (VM2), xem docker-compose.host02.yml.
+  # Kịch bản S3: docker compose stop demo-app
   demo-app:
-    image: nginx:${NGINX_VERSION}
+    build: ./demo-app
     container_name: n47-demo-app
     restart: unless-stopped
+    environment:
+      DB_HOST: ${DEMO_DB_HOST:?Đặt DEMO_DB_HOST (IP của VM2) trong .env}
+      DB_PASSWORD: ${DEMO_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  demo-web:
+    image: nginx:${NGINX_VERSION}
+    container_name: n47-demo-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./demo-app/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./demo-app/web/index.html:/usr/share/nginx/html/index.html:ro
+    depends_on:
+      - demo-app
 
   # "Máy chủ" Ubuntu để gây tải CPU (kịch bản S1). Xem README.
   ubuntu-target:

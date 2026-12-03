@@ -50,6 +50,31 @@ docker compose start demo-app     # khôi phục
 **S2 - Disk đầy** và **S4 - spike ngắn** sẽ bổ sung ở bước sau
 (S2 dùng volume dung lượng giới hạn thay cho đĩa loop để không cần quyền đặc biệt).
 
+## demo-app (3 tầng: web – api – db)
+
+`demo-app` là hệ thống mẫu để giám sát: api FastAPI (`demo-app:8000`) và db PostgreSQL (`demo-db`).
+Tầng web do T24 phần của Thông (ghi thêm khi xong). Chỉ dùng cho lab, mật khẩu thử `DEMO_DB_PASSWORD` trong `.env`, không dùng credential sản xuất.
+
+### Chạy
+```bash
+docker compose up -d --build demo-db demo-app
+docker compose ps        # demo-db: healthy, demo-app: Up
+```
+
+### Endpoint (từ VM, cổng chỉ mở ở 127.0.0.1)
+| Endpoint | Việc | Kết quả đúng |
+| --- | --- | --- |
+| `GET /health` | Kiểm tra api và db | 200 `{"status":"ok","db":"up"}`; 503 khi db dừng |
+| `GET /items`, `POST /items?name=x` | Đọc và ghi db | Trả danh sách, `{"ok":true}` |
+| `POST /load/cpu?seconds=30&workers=1` | Tải CPU | 202; CPU của `n47-demo-app` tăng; tối đa 60 giây, 2 nhân, một tải một lúc (409 nếu đang chạy) |
+| `POST /load/db?rows=5000` | Ghi nhiều dòng vào db | `{"inserted":5000}`; tối đa 10000 dòng |
+| `GET /load/status` | Xem tải CPU còn chạy không | `{"cpu_load_running": true/false}` |
+
+### Cách kiểm nhanh (cho người nghiệm thu)
+1. `curl -s localhost:8000/health` → `ok`.
+2. `curl -s -X POST "localhost:8000/load/cpu?seconds=30&workers=1"` rồi `docker stats --no-stream n47-demo-app` → CPU tăng.
+3. `docker compose stop demo-db` → `curl -s -o /dev/null -w "%{http_code}\n" localhost:8000/health` in `503`; `docker compose start demo-db` để khôi phục.
+
 ## 4. Ghi chú
 
 - Cổng chỉ mở ở 127.0.0.1 để tránh lộ ra mạng.
@@ -298,3 +323,4 @@ Bảng ghi nhận (cập nhật khi tải thật):
 [2] Zhu, J., He, S., He, P., Liu, J., & Lyu, M. R. (2023). Loghub: A Large Collection of System Log Datasets for AI-driven Log Analytics. *2023 IEEE 34th International Symposium on Software Reliability Engineering (ISSRE)*. https://doi.org/10.1109/ISSRE59848.2023.00071
 
 [3] Jiang, Z., Liu, J., Huang, J., Li, Y., Huo, Y., Gu, J., Chen, Z., Zhu, J., & Lyu, M. R. (2024). A Large-scale Evaluation for Log Parsing Techniques: How Far are We? *ACM SIGSOFT International Symposium on Software Testing and Analysis (ISSTA)*. https://doi.org/10.1145/3650212.3652123
+
