@@ -3,9 +3,11 @@
 Prometheus + Node Exporter + cAdvisor + Blackbox + Alertmanager + Grafana, chạy bằng Docker Compose.
 Chỉ dùng cho lab cục bộ; không dùng credential sản xuất, không kết nối hệ thống thật.
 
-**Mục lục:** [1. Chạy lab](#1-chạy-lab) · [2. Kiểm tra nhanh](#2-kiểm-tra-nhanh) · [3. Thử kịch bản](#3-thử-kịch-bản) · [4. Ghi chú](#4-ghi-chú) · [5. Khảo sát dữ liệu public (T14)](#5-khảo-sát-dữ-liệu-public-t14)
+**Mục lục:** [1. Chạy lab](#1-chạy-lab) · [2. Kiểm tra nhanh](#2-kiểm-tra-nhanh) · [3. Thử kịch bản](#3-thử-kịch-bản) · [demo-app](#demo-app-3-tầng-web--api--db) · [4. Ghi chú](#4-ghi-chú) · [5. Khảo sát dữ liệu public (T14)](#5-khảo-sát-dữ-liệu-public-t14)
 
 ## 1. Chạy lab
+
+Trước khi chạy: `cp .env.example .env`, rồi đặt `DEMO_DB_HOST` là IP tĩnh của VM2 (host-02) và `DEMO_DB_PASSWORD`. Dựng host-02 trước, xem mục "demo-app" bên dưới. Thiếu `DEMO_DB_HOST` thì mọi lệnh `docker compose` trên VM1 đều báo lỗi.
 
 ```bash
 docker compose pull          # kiểm tra các tag trong .env có tồn tại không
@@ -19,8 +21,7 @@ docker compose ps            # tất cả phải ở trạng thái running
 | Prometheus | http://localhost:9090 | Trang Status > Targets: các job phải UP. Trang Alerts: xem luật |
 | Alertmanager | http://localhost:9093 | Xem cảnh báo đang kích hoạt |
 | cAdvisor | http://localhost:8080 | Metric theo container |
-
-Dừng lab: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
+Dừng lab: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v` (mất luôn dữ liệu Prometheus và Grafana, đừng chạy khi đang đo baseline).
 
 ## 2. Kiểm tra nhanh
 
@@ -52,32 +53,66 @@ docker compose start demo-app     # khôi phục
 
 ## demo-app (3 tầng: web – api – db)
 
-`demo-app` là hệ thống mẫu để giám sát: api FastAPI (`demo-app:8000`) và db PostgreSQL (`demo-db`).
-Tầng web do T24 phần của Thông (ghi thêm khi xong). Chỉ dùng cho lab, mật khẩu thử `DEMO_DB_PASSWORD` trong `.env`, không dùng credential sản xuất.
+`demo-app` là hệ thống mẫu để giám sát, gồm 3 tầng phụ thuộc nhau, chạy trên 2 host:
 
-### Chạy
-```bash
-docker compose up -d --build demo-db demo-app
-docker compose ps        # demo-db: healthy, demo-app: Up
+```
+người dùng → demo-web (nginx) → demo-app (FastAPI) → demo-db (PostgreSQL)
 ```
 
-### Endpoint (từ VM, cổng chỉ mở ở 127.0.0.1)
+| Tầng | Service | Chạy ở | Cổng |
+| --- | --- | --- | --- |
+| Web | `demo-web` | host-01 (VM1) | 127.0.0.1:8081 |
+| Api | `demo-app` | host-01 (VM1) | 127.0.0.1:8000 |
+| Db | `demo-db` | host-02 (VM2) | 5432 |
+
+Chỉ dùng cho lab, mật khẩu thử `DEMO_DB_PASSWORD` trong `.env`, không dùng credential sản xuất.
+
+### Chạy
+
+**VM2 (host-02) trước:**
+
+```bash
+cp .env.example .env     # đặt DEMO_DB_PASSWORD, POSTGRES_VERSION
+docker compose --project-directory . -f infra/host2/docker-compose.host2.yml up -d
+docker compose --project-directory . -f infra/host2/docker-compose.host2.yml ps   # demo-db: healthy
+```
+
+**VM1 (host-01):**
+
+```bash
+cp .env.example .env     # đặt DEMO_DB_HOST = IP tĩnh của VM2, DEMO_DB_PASSWORD giống VM2
+docker compose up -d --build --remove-orphans
+docker compose ps        # demo-app, demo-web: Up
+```
+
+Lưu ý: nếu chạy lại `cp .env.example .env` thì `DEMO_DB_HOST` bị ghi đè về giá trị mẫu và `/health` sẽ báo `db: down`. Cần đặt IP tĩnh cho VM2, vì IP đổi thì mọi thứ phụ thuộc vào nó đều hỏng.
+
+### Endpoint
+
+Gọi trực tiếp api ở `localhost:8000`. Qua web ở `localhost:8081` thì thêm tiền tố `/api` (trừ `/health`), ví dụ `localhost:8081/api/items`.
+
 | Endpoint | Việc | Kết quả đúng |
 | --- | --- | --- |
-| `GET /health` | Kiểm tra api và db | 200 `{"status":"ok","db":"up"}`; 503 khi db dừng |
+| `GET /health` | Kiểm tra cả chuỗi | 200 `{"status":"ok","db":"up"}`; 503 `{"status":"degraded","db":"down"}` khi db không nối được |
 | `GET /items`, `POST /items?name=x` | Đọc và ghi db | Trả danh sách, `{"ok":true}` |
 | `POST /load/cpu?seconds=30&workers=1` | Tải CPU | 202; CPU của `n47-demo-app` tăng; tối đa 60 giây, 2 nhân, một tải một lúc (409 nếu đang chạy) |
 | `POST /load/db?rows=5000` | Ghi nhiều dòng vào db | `{"inserted":5000}`; tối đa 10000 dòng |
 | `GET /load/status` | Xem tải CPU còn chạy không | `{"cpu_load_running": true/false}` |
 
 ### Cách kiểm nhanh (cho người nghiệm thu)
-1. `curl -s localhost:8000/health` → `ok`.
-2. `curl -s -X POST "localhost:8000/load/cpu?seconds=30&workers=1"` rồi `docker stats --no-stream n47-demo-app` → CPU tăng.
-3. `docker compose stop demo-db` → `curl -s -o /dev/null -w "%{http_code}\n" localhost:8000/health` in `503`; `docker compose start demo-db` để khôi phục.
+
+Chạy trên VM1, trừ khi ghi khác.
+
+1. `curl -s localhost:8000/health` và `curl -s localhost:8081/health` đều ra `ok`.
+2. Ghi và đọc qua web: `curl -s -X POST "localhost:8081/api/items?name=test-1"` rồi `curl -s localhost:8081/api/items`. Trên VM2, `docker exec n47-demo-db psql -U demo -d demo -c 'select id, name from items;'` phải thấy `test-1`.
+3. Tải CPU: `curl -s -X POST "localhost:8000/load/cpu?seconds=30&workers=1"` rồi `docker stats --no-stream n47-demo-app` thấy CPU tăng; gọi lại ngay lần hai phải ra 409.
+4. Dừng db (chuỗi lỗi): trên VM2 `docker compose --project-directory . -f infra/host2/docker-compose.host2.yml stop demo-db`; trên VM1 `/health` ở cả hai cổng ra 503. Khôi phục bằng `start demo-db`.
+5. Kịch bản S3: `docker compose stop demo-app` thì `localhost:8081/health` ra 502 còn `localhost:8081/` vẫn 200; `docker compose start demo-app` để khôi phục.
+6. Tắt hẳn VM2: `time curl -s -w ' -> %{http_code}\n' localhost:8000/health` ra 503 sau khoảng 2 giây.
 
 ## 4. Ghi chú
 
-- Cổng chỉ mở ở 127.0.0.1 để tránh lộ ra mạng.
+- Trên VM1, cổng chỉ mở ở 127.0.0.1. Riêng VM2 (host-02) phải mở cổng 5432, 9100, 8080 ra mạng lab để VM1 truy cập; chỉ dùng trong mạng NAT của VMware, không đưa ra mạng ngoài.
 - Docker Desktop (Windows/Mac) chạy container trong một VM Linux ẩn, nên Node Exporter đo VM đó, không đo máy thật.
   Khi đo baseline và demo nghiệm thu, nên chạy trên một máy Ubuntu chuẩn của nhóm.
 - Nếu `node-exporter` báo lỗi mount `rslave` (thường gặp trên Mac), bỏ phần `,rslave` trong docker-compose.yml.
