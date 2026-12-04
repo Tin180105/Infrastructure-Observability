@@ -5,3 +5,7 @@ modules:
     http:
       valid_status_codes: []   # mặc định: mã 2xx
       method: GET
+
+  tcp_connect:
+    prober: tcp
+    timeout: 5s

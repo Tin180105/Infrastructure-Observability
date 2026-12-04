@@ -21,6 +21,7 @@ docker compose ps            # tất cả phải ở trạng thái running
 | Prometheus | http://localhost:9090 | Trang Status > Targets: các job phải UP. Trang Alerts: xem luật |
 | Alertmanager | http://localhost:9093 | Xem cảnh báo đang kích hoạt |
 | cAdvisor | http://localhost:8080 | Metric theo container |
+
 Dừng lab: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v` (mất luôn dữ liệu Prometheus và Grafana, đừng chạy khi đang đo baseline).
 
 ## 2. Kiểm tra nhanh

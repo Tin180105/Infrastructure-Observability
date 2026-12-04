@@ -1,3 +1,14 @@
+# N4.7 - T25: job cho từng exporter + nhãn topology GIẢ LẬP (theo bảng topology IMS_T31)
+# Nhãn bắt buộc trên mọi target: env, zone, rack, host, service, tier
+#
+#   zone-a / rack-01 / monitoring-01 : prometheus, grafana, alertmanager, blackbox
+#   zone-a / rack-02 / host-01       : node-exporter, cadvisor, demo-web, demo-app
+#   zone-a / rack-03 / host-02       : node-exporter, cadvisor, demo-db
+#
+# monitoring-01 và host-01 là hai host LOGIC, thực tế cùng chạy trên VM1.
+# host-02 là VM2: 192.168.109.50. Nếu VM2 đổi IP, sửa 3 chỗ trong file này
+# (node, cadvisor, blackbox-tcp) và DEMO_DB_HOST trong .env.
+
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -14,35 +25,101 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
-
-  - job_name: node
-    static_configs:
-      - targets: ["node-exporter:9100"]
-        labels:
-          host: lab-host
-
-      # Host thứ hai (T27). Đổi IP nếu VM 2 đổi IP
-      - targets: ["192.168.109.50:9100"]
-        labels:
-          host: lab-host-2
-
-  - job_name: cadvisor
-    static_configs:
-      - targets: ["cadvisor:8080"]
+        labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: prometheus, tier: monitoring}
 
   - job_name: alertmanager
     static_configs:
       - targets: ["alertmanager:9093"]
+        labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: alertmanager, tier: monitoring}
 
-  # Kiểm tra tình trạng endpoint (kịch bản S3 service down)
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+        labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: grafana, tier: monitoring}
+
+  # Metric của chính Blackbox Exporter (kết quả probe nằm ở 2 job blackbox-* bên dưới)
+  - job_name: blackbox
+    static_configs:
+      - targets: ["blackbox:9115"]
+        labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: blackbox, tier: monitoring}
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: node-exporter, tier: infrastructure}
+      - targets: ["192.168.109.50:9100"]
+        labels: {env: lab, zone: zone-a, rack: rack-03, host: host-02, service: node-exporter, tier: infrastructure}
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+        labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: cadvisor, tier: container}
+      - targets: ["192.168.109.50:8080"]
+        labels: {env: lab, zone: zone-a, rack: rack-03, host: host-02, service: cadvisor, tier: container}
+    # Gán lại service/tier theo tên container (chỉ áp dụng cho metric có nhãn name)
+    metric_relabel_configs:
+      - source_labels: [name]
+        regex: n47-(demo-web|demo-app|demo-db|prometheus|grafana|alertmanager|blackbox|node-exporter|cadvisor|ubuntu-target)(-h2)?
+        target_label: service
+        replacement: ${1}
+      - source_labels: [name]
+        regex: n47-demo-web
+        target_label: tier
+        replacement: web
+      - source_labels: [name]
+        regex: n47-demo-app
+        target_label: tier
+        replacement: application
+      - source_labels: [name]
+        regex: n47-demo-db
+        target_label: tier
+        replacement: database
+      - source_labels: [name]
+        regex: n47-(node-exporter(-h2)?|ubuntu-target)
+        target_label: tier
+        replacement: infrastructure
+      # Container giám sát trên VM1 thuộc host logic monitoring-01
+      - source_labels: [name]
+        regex: n47-(prometheus|grafana|alertmanager|blackbox)
+        target_label: tier
+        replacement: monitoring
+      - source_labels: [name]
+        regex: n47-(prometheus|grafana|alertmanager|blackbox)
+        target_label: host
+        replacement: monitoring-01
+      - source_labels: [name]
+        regex: n47-(prometheus|grafana|alertmanager|blackbox)
+        target_label: rack
+        replacement: rack-01
+
+  # Kiểm tra endpoint HTTP (kịch bản S3 service down)
   - job_name: blackbox-http
     metrics_path: /probe
     params:
       module: [http_2xx]
     static_configs:
-      - targets:
-          - http://demo-app:80
-          - http://grafana:3000/api/health
+      - targets: ["http://demo-web/health"]
+        labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: demo-web, tier: web}
+      - targets: ["http://demo-app:8000/health"]
+        labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: demo-app, tier: application}
+      - targets: ["http://grafana:3000/api/health"]
+        labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: grafana, tier: monitoring}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # demo-db không có HTTP: kiểm tra mở được cổng TCP (cần module tcp_connect trong blackbox.yml)
+  - job_name: blackbox-tcp
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ["192.168.109.50:5432"]
+        labels: {env: lab, zone: zone-a, rack: rack-03, host: host-02, service: demo-db, tier: database}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

@@ -10,7 +10,7 @@
 - Không chạy kịch bản lỗi S1–S4 trong thời gian đo.
 - Mỗi metric có 391 mẫu (step 60 giây).
 
-## Kết quả (host lab-host)
+## Kết quả (host  host-01)
 | Metric | Trung bình | p95 | Lớn nhất |
 | --- | --- | --- | --- |
 | CPU (%) | 3,041 | 3,511 | 42,744 |
