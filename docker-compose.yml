@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:${CADVISOR_VERSION}
+    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION}
     container_name: n47-cadvisor
     privileged: true
     devices:
