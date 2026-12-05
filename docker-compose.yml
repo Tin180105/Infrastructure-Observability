@@ -118,6 +118,19 @@ services:
     depends_on:
       - demo-app
 
+  # T28: backend cho tương quan cảnh báo và chạy thí nghiệm (không có giao diện web).
+  # Cổng host 8001 vì 8000 đã là demo-app. Trong mạng compose: http://backend:8000
+  backend:
+    build: ./backend
+    container_name: n47-backend
+    restart: unless-stopped
+    environment:
+      DB_PATH: /data/lab.db
+    volumes:
+      - backend-data:/data
+    ports:
+      - "127.0.0.1:8001:8000"
+
   # "Máy chủ" Ubuntu để gây tải CPU (kịch bản S1). Xem README.
   ubuntu-target:
     image: ubuntu:${UBUNTU_VERSION}
@@ -129,3 +142,4 @@ volumes:
   prometheus-data:
   alertmanager-data:
   grafana-data:
+  backend-data:
