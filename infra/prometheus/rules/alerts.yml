@@ -4,7 +4,7 @@ groups:
   - name: host
     rules:
       - alert: HostHighCpu
-        expr: 100 - (avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 80
+        expr: 100 - (avg by (env, zone, rack, host, service, tier) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 80
         for: 2m
         labels:
           severity: warning

@@ -21,6 +21,7 @@ docker compose ps            # tất cả phải ở trạng thái running
 | Prometheus | http://localhost:9090 | Trang Status > Targets: các job phải UP. Trang Alerts: xem luật |
 | Alertmanager | http://localhost:9093 | Xem cảnh báo đang kích hoạt |
 | cAdvisor | http://localhost:8080 | Metric theo container |
+
 Dừng lab: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v` (mất luôn dữ liệu Prometheus và Grafana, đừng chạy khi đang đo baseline).
 
 ## 2. Kiểm tra nhanh
@@ -103,12 +104,17 @@ Gọi trực tiếp api ở `localhost:8000`. Qua web ở `localhost:8081` thì 
 
 Chạy trên VM1, trừ khi ghi khác.
 
-1. `curl -s localhost:8000/health` và `curl -s localhost:8081/health` đều ra `ok`.
-2. Ghi và đọc qua web: `curl -s -X POST "localhost:8081/api/items?name=test-1"` rồi `curl -s localhost:8081/api/items`. Trên VM2, `docker exec n47-demo-db psql -U demo -d demo -c 'select id, name from items;'` phải thấy `test-1`.
-3. Tải CPU: `curl -s -X POST "localhost:8000/load/cpu?seconds=30&workers=1"` rồi `docker stats --no-stream n47-demo-app` thấy CPU tăng; gọi lại ngay lần hai phải ra 409.
-4. Dừng db (chuỗi lỗi): trên VM2 `docker compose --project-directory . -f infra/host2/docker-compose.host2.yml stop demo-db`; trên VM1 `/health` ở cả hai cổng ra 503. Khôi phục bằng `start demo-db`.
-5. Kịch bản S3: `docker compose stop demo-app` thì `localhost:8081/health` ra 502 còn `localhost:8081/` vẫn 200; `docker compose start demo-app` để khôi phục.
-6. Tắt hẳn VM2: `time curl -s -w ' -> %{http_code}\n' localhost:8000/health` ra 503 sau khoảng 2 giây.
+1. Build sạch: `docker compose build --no-cache demo-app && docker compose up -d demo-app demo-web`, rồi `docker compose ps` thấy cả hai Up.
+2. Trang web: `curl -s -o /dev/null -w "%{http_code}\n" localhost:8081/` ra `200`; mở `http://localhost:8081` thấy trang có 5 nút.
+3. `/health`: `curl -s localhost:8000/health` và `curl -s localhost:8081/health` đều ra `ok`.
+4. Ghi và đọc qua web: `curl -s -X POST "localhost:8081/api/items?name=test-1"` rồi `curl -s localhost:8081/api/items`. Trên VM2, `docker exec n47-demo-db psql -U demo -d demo -c 'select id, name from items;'` phải thấy `test-1`.
+5. Tải CPU: `curl -s -X POST "localhost:8000/load/cpu?seconds=30&workers=1"` rồi `docker stats --no-stream n47-demo-app` thấy CPU tăng; gọi lại ngay lần hai phải ra 409.
+6. Tải db: `curl -s -X POST "localhost:8000/load/db?rows=1000"` ra `{"inserted":1000}`; trên VM2 `select count(*) from items;` tăng đúng 1000.
+7. Dừng db (chuỗi lỗi): trên VM2 `docker compose --project-directory . -f infra/host2/docker-compose.host2.yml stop demo-db`; trên VM1 `/health` ở cả hai cổng ra 503. Khôi phục bằng `start demo-db`.
+8. Kịch bản S3: `docker compose stop demo-app` thì `localhost:8081/health` ra 502 còn `localhost:8081/` vẫn 200; `docker compose start demo-app` để khôi phục.
+9. Tắt hẳn VM2: `time curl -s -w ' -> %{http_code}\n' localhost:8000/health` ra 503 sau khoảng 2 giây.
+10. Giới hạn: các tham số vượt mức bị cắt về mức tối đa, không bị từ chối. `curl -s -X POST "localhost:8000/load/db?rows=20000"` ra `{"inserted":10000}`; `curl -s -X POST "localhost:8000/load/cpu?seconds=120&workers=8"` ra `{"seconds":60,"workers":2}` (HTTP 202).
+11. `.env` không có trong git: `git ls-files | grep -x .env` không in gì, và `git check-ignore -v .env` chỉ ra dòng trong `.gitignore`.
 
 ## 4. Ghi chú
 
