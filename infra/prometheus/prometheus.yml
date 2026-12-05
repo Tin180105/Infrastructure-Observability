@@ -59,7 +59,7 @@ scrape_configs:
     # Gán lại service/tier theo tên container (chỉ áp dụng cho metric có nhãn name)
     metric_relabel_configs:
       - source_labels: [name]
-        regex: n47-(demo-web|demo-app|demo-db|prometheus|grafana|alertmanager|blackbox|node-exporter|cadvisor|ubuntu-target)(-h2)?
+        regex: n47-(demo-web|demo-app|demo-db|prometheus|grafana|alertmanager|blackbox|backend|node-exporter|cadvisor|ubuntu-target)(-h2)?
         target_label: service
         replacement: ${1}
       - source_labels: [name]
@@ -80,15 +80,15 @@ scrape_configs:
         replacement: infrastructure
       # Container giám sát trên VM1 thuộc host logic monitoring-01
       - source_labels: [name]
-        regex: n47-(prometheus|grafana|alertmanager|blackbox)
+        regex: n47-(prometheus|grafana|alertmanager|blackbox|backend)
         target_label: tier
         replacement: monitoring
       - source_labels: [name]
-        regex: n47-(prometheus|grafana|alertmanager|blackbox)
+        regex: n47-(prometheus|grafana|alertmanager|blackbox|backend)
         target_label: host
         replacement: monitoring-01
       - source_labels: [name]
-        regex: n47-(prometheus|grafana|alertmanager|blackbox)
+        regex: n47-(prometheus|grafana|alertmanager|blackbox|backend)
         target_label: rack
         replacement: rack-01
 

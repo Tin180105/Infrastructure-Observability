@@ -5,3 +5,7 @@ __pycache__/
 node_modules/
 .env
 data/baseline/raw_*.csv
+.venv/
+.pytest_cache/
+*.db
+backend/data/
