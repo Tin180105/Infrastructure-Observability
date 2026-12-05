@@ -1,0 +1,55 @@
+# Host thứ hai (T27): chỉ chạy Node Exporter, Prometheus ở VM 1 thu metric từ đây.
+# Chỉ dùng trong lab (mạng NAT của VMware), không dùng credential sản xuất.
+name: n47-host2
+
+services:
+  node-exporter:
+    image: prom/node-exporter:${NODE_EXPORTER_VERSION}
+    container_name: n47-node-exporter-h2
+    hostname: n47-lab2
+    command:
+      - --path.rootfs=/host
+    pid: host
+    volumes:
+      - /:/host:ro
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION}
+    container_name: n47-cadvisor-h2
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /var/lib/containerd:/var/lib/containerd:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    
+  demo-db:
+    image: postgres:${POSTGRES_VERSION}
+    container_name: n47-demo-db
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Đặt DEMO_DB_PASSWORD trong .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - demo-db-data:/var/lib/postgresql/data
+      - ./demo-app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  demo-db-data:
