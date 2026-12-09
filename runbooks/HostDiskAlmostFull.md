@@ -1,7 +1,7 @@
 # Runbook: HostDiskAlmostFull
 
 ## 1. Ý nghĩa cảnh báo
-Dung lượng ổ đĩa trống tại `/` của host còn **dưới 15%** trong **5 phút** (`resource_saturation`).
+Dung lượng ổ đĩa đã sử dụng trên host vượt **85%** (dung lượng trống còn dưới 15%) trong **2 phút** (`resource_saturation`).
 
 ## 2. Kiểm tra nhanh (Triage)
 - Kiểm tra dung lượng trống và thư mục chiếm nhiều không gian:
