@@ -1,7 +1,7 @@
 # Runbook: HostHighMemory
 
 ## 1. Ý nghĩa cảnh báo
-Mức sử dụng RAM trên host vượt **85%** trong **3 phút** (`resource_saturation`).
+Mức sử dụng RAM trên host vượt **85%** trong **2 phút** (`resource_saturation`).
 
 ## 2. Kiểm tra nhanh (Triage)
 - Kiểm tra RAM trống trên host và từng container:
@@ -19,3 +19,4 @@ Mức sử dụng RAM trên host vượt **85%** trong **3 phút** (`resource_sa
 
 ## 4. Liên hệ (Escalation)
 - Nhóm phụ trách: **Infrastructure / Backend**
+
