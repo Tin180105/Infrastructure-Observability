@@ -425,9 +425,13 @@ Bằng chứng cần thu thập:
 - Grafana hiển thị mức sử dụng filesystem tăng.
 - Alertmanager nhận được cảnh báo nếu cấu hình rule và kết nối hoạt động đúng.
 
-![Hình 6.1. Filesystem /mnt/s2-test đạt mức sử dụng 100% và giảm còn 1% sau khi giải phóng dung lượng.](images/T36/S2-01.png)
+![Hình 6.1. Filesystem /mnt/s2-test đạt mức sử dụng 100% và giảm còn 1% sau khi giải phóng dung lượng.](images/s02-01.jpg)
 
-![Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING.](images/T36/S2-02.png)
+*Hình 6.1. Kết quả kiểm thử S2 trên Host-01: filesystem /mnt/s2-test đạt mức sử dụng 100% khi bắt đầu kiểm thử và giảm còn 1% sau khi giải phóng dung lượng.*
+
+![Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING.](images/s02-02.jpg)
+
+*Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING khi filesystem /mnt/s2-test đạt mức sử dụng 100%.*
 
 ### 6.5. Cách đo
 
@@ -466,7 +470,9 @@ Xóa file đĩa thử nghiệm:
 sudo rm -f /tmp/s2-disk.img
 ```
 
-![Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử.](images/T36/S2-03.png)
+![Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử.](images/s02-03.jpg)
+
+*Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử*
 
 Kiểm tra lại:
 
@@ -476,7 +482,10 @@ df -h
 
 Kết quả mong muốn: dung lượng filesystem trở về trạng thái bình thường và cảnh báo chuyển sang RESOLVED.
 
-![Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE.](images/T36/S2-04.png)
+![Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE.](images/s02-04.jpg)
+
+*Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE*
+
 ## 7. Kịch bản S6 – Lỗi dây chuyền
 
 ### 7.1. Mục tiêu
@@ -505,7 +514,10 @@ Xác định đúng tên service PostgreSQL trong file Compose. Ví dụ dưới
 docker compose stop demo-db
 ```
 
-![Hình 7.1. Container n47-demo-db đã dừng trên Host-02.](images/T36/S6-01.png)
+![Hình 7.1. Container n47-demo-db đã dừng trên Host-02.](images/s06-01.jpg)
+
+*Hình 7.1. Container n47-demo-db đã dừng trên Host-02*
+
 **Bước 3:** Trên Host-01, kiểm tra endpoint của ứng dụng:
 
 ```bash
@@ -543,11 +555,17 @@ Có thể dùng kết quả HTTP 503 và nội dung JSON trạng thái degraded 
 - Blackbox Exporter phát hiện endpoint không truy cập được nếu endpoint thực sự ngừng phản hồi.
 - Prometheus phát hiện các điều kiện alert đã được khai báo.
 
-![Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING.](images/T36/S6-02.png)
+![Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING.](images/s06-02.jpg)
 
-![Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING.](images/T36/S6-03.png)
+*Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING*
 
-![Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE.](images/T36/S6-04.png)
+![Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING.](images/s06-03.jpg)
+
+*Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING*
+
+![Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE.](images/s06-04.jpg)
+
+*Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE*
 
 Alertmanager nhận được cảnh báo nếu cấu hình kết nối hoạt động đúng.
 
@@ -581,7 +599,10 @@ Trên Host-02, sử dụng lệnh thực tế đã chạy để khởi động l
 docker start n47-demo-db
 ```
 
-**Hình 7.5.**![Hình 7.5. Khởi động lại container n47-demo-db trên Host-02.](images/T36/S6-05.png)
+![Hình 7.5. Khởi động lại container n47-demo-db trên Host-02.](images/s06-05.jpg)
+
+*Hình 7.5. Khởi động lại container n47-demo-db trên Host-02*
+
  Khởi động lại container `n47-demo-db` trên Host-02 và ghi nhận thời điểm kết thúc kịch bản S6 (`t_clear`).
 
 Kiểm tra:
@@ -592,7 +613,10 @@ docker compose ps
 
 Trên Host-01, kiểm tra lại endpoint và log ứng dụng.
 
-![Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục.](images/T36/S6-06.png)
+![Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục.](images/s06-06.jpg)
+
+*Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục*
+
 Kết quả mong muốn:
 
 - PostgreSQL hoạt động trở lại.
