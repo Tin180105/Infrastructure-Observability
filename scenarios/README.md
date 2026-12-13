@@ -426,9 +426,9 @@ Bằng chứng cần thu thập:
 - Grafana hiển thị mức sử dụng filesystem tăng.
 - Alertmanager nhận được cảnh báo nếu cấu hình rule và kết nối hoạt động đúng.
 
-![Hình 6.1. Filesystem /mnt/s2-test đạt mức sử dụng 100% và giảm còn 1% sau khi giải phóng dung lượng.](images/S2-01.png)
+![Hình 6.1. Filesystem /mnt/s2-test đạt mức sử dụng 100% và giảm còn 1% sau khi giải phóng dung lượng.](images/S2-01.jpg)
 
-![Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING.](images/S2-02.png)
+![Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING.](images/S2-02.jpg)
 
 ### 6.5. Cách đo
 
@@ -467,7 +467,7 @@ Xóa file đĩa thử nghiệm:
 sudo rm -f /tmp/s2-disk.img
 ```
 
-![Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử.](images/S2-03.png)
+![Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử.](images/S2-03.jpg)
 
 Kiểm tra lại:
 
@@ -477,7 +477,7 @@ df -h
 
 Kết quả mong muốn: dung lượng filesystem trở về trạng thái bình thường và cảnh báo chuyển sang RESOLVED.
 
-![Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE.](images/S2-04.png)
+![Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE.](images/S2-04.jpg)
 ## 7. Kịch bản S6 – Lỗi dây chuyền
 
 ### 7.1. Mục tiêu
@@ -506,7 +506,7 @@ Xác định đúng tên service PostgreSQL trong file Compose. Ví dụ dưới
 docker compose stop demo-db
 ```
 
-![Hình 7.1. Container n47-demo-db đã dừng trên Host-02.](images/S6-01.png)
+![Hình 7.1. Container n47-demo-db đã dừng trên Host-02.](images/S6-01.jpg)
 **Bước 3:** Trên Host-01, kiểm tra endpoint của ứng dụng:
 
 ```bash
@@ -544,11 +544,11 @@ Có thể dùng kết quả HTTP 503 và nội dung JSON trạng thái degraded 
 - Blackbox Exporter phát hiện endpoint không truy cập được nếu endpoint thực sự ngừng phản hồi.
 - Prometheus phát hiện các điều kiện alert đã được khai báo.
 
-![Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING.](images/S6-02.png)
+![Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING.](images/S6-02.jpg)
 
-![Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING.](images/S6-03.png)
+![Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING.](images/S6-03.jpg)
 
-![Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE.](images/S6-04.png)
+![Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE.](images/S6-04.jpg)
 
 Alertmanager nhận được cảnh báo nếu cấu hình kết nối hoạt động đúng.
 
@@ -582,7 +582,7 @@ Trên Host-02, sử dụng lệnh thực tế đã chạy để khởi động l
 docker start n47-demo-db
 ```
 
-![Hình 7.5. Khởi động lại container n47-demo-db trên Host-02.](images/S6-05.png)
+![Hình 7.5. Khởi động lại container n47-demo-db trên Host-02.](images/S6-05.jpg)
 
 Kiểm tra:
 
@@ -592,7 +592,7 @@ docker compose ps
 
 Trên Host-01, kiểm tra lại endpoint và log ứng dụng.
 
-![Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục.](images/S6-06.png)
+![Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục.](images/S6-06.jpg)
 Kết quả mong muốn:
 
 - PostgreSQL hoạt động trở lại.
