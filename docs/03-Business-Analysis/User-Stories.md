@@ -1,0 +1,18 @@
+# User Stories — IMS (N4.7)
+
+> Chuyển hóa từ BR-01..20 và FC-01..52 trong BRD v1.0.
+
+| ID | Actor (As a) | I want to | So that | BRD / FC Ref | Priority | Acceptance Criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| US-01 | Administrator | khai báo danh sách Host/Endpoint và nhãn topology (env, zone, rack, host, service, tier) | Prometheus thu thập metric từ nhiều máy chủ có cấu trúc phân tầng rõ ràng | FC-01, FC-02, FC-12 | P0 | Scrape thành công >= 2 Host; nhãn topology hiển thị đúng trên Prometheus/Grafana |
+| US-02 | Operator | xem CPU, RAM, Disk, Network, Uptime, Container và trạng thái Website/API trên 3 nhóm Dashboard Grafana | nắm bắt nhanh tình trạng hạ tầng và dịch vụ tập trung | FC-03..FC-16 | P0 | Có đủ 3 nhóm Dashboard (Host, Service/Container, Stack Health); chọn được khoảng thời gian lịch sử |
+| US-03 | Operator | phân biệt được dữ liệu mất/stale với giá trị 0 và mất Exporter với Host ngừng | không đưa ra kết luận sai khi thu thập bị gián đoạn | FC-08, FC-11 | P0 | Dữ liệu mất không bị thay bằng 0; có trạng thái phân biệt ExporterDown vs Host/EndpointDown |
+| US-04 | Administrator | cấu hình luật cảnh báo PromQL, ngưỡng, severity và thời gian for | phát hiện sự cố chính xác và giảm dao động giả | FC-19, FC-20, FC-27 | P0 | Luật vượt promtool check rules; chỉ firing khi vượt ngưỡng đủ thời gian for |
+| US-05 | Operator | nhận cảnh báo đã được gom nhóm/loại trùng/ức chế và xem lịch sử firing/resolved | không bị ngợp bởi cảnh báo lặp và truy vết được phục hồi | FC-21..FC-26 | P0 | Alertmanager gom nhóm theo nhãn; Backend lưu đầy đủ sự kiện firing và resolved vào SQLite |
+| US-06 | Operator | theo dõi sức khỏe Monitoring Stack và nhận báo động từ Watchdog độc lập khi IMS gặp sự cố | biết ngay khi hệ thống giám sát mất khả năng thu thập hoặc gửi cảnh báo | FC-15, FC-28, FC-29 | P0 | Watchdog chạy ngoài miền lỗi chính và báo động được khi dừng Prometheus/Alertmanager |
+| US-07 | Operator | xem Incident gom từ các cảnh báo liên quan cùng nguyên nhân nghi ngờ (RCA) và phạm vi ảnh hưởng | ưu tiên xử lý đúng gốc rễ khi xảy ra lỗi dây chuyền (DB → API → Web) | FC-17, FC-30..FC-34 | P0 | Lỗi dây chuyền gom thành 1 Incident có bằng chứng; 2 lỗi độc lập cùng lúc không bị gom chung; phân biệt nguy cơ vs ảnh hưởng xác nhận |
+| US-08 | Nhóm phát triển | xây dựng baseline lịch sử, phát hiện bất thường dưới ngưỡng và so sánh nhiều thuật toán | đánh giá định lượng độ chính xác phát hiện sớm trên dữ liệu có nhãn | FC-35..FC-39 | P0 | So sánh >= 2 phương pháp cùng tập kiểm thử; xuất Precision, Recall, F1, FPR, Detection Delay; chuyển bất thường thành cảnh báo thực nghiệm |
+| US-09 | Nhóm phát triển | chạy các kịch bản mô phỏng sự cố (S1–S11), lưu vết thí nghiệm và tính KPI tự động | chứng minh hiệu quả hệ thống với Giảng viên và Mentor | FC-40..FC-45 | P0 | Hoàn thành 6 kịch bản bắt buộc (S1, S2, S3, S4, S6, S8) và xuất báo cáo KPI đối chứng |
+| US-10 | Viewer | xem tình trạng hạ tầng và lịch sử sự cố trên Dashboard ở chế độ chỉ đọc | nắm được mức độ ổn định của hệ thống mà không ảnh hưởng cấu hình | FC-13..FC-16 | P0 | Truy cập xem Grafana Dashboard rõ ràng, trực quan |
+| US-11 | Administrator | quét dải mạng CIDR được cấp quyền để tự động phát hiện và đăng ký Target hợp lệ | mở rộng thêm máy chủ mới mà không phải cấu hình tay toàn bộ | FC-46..FC-49 | P1 | Chỉ thực hiện khi P0 hoàn thành; chỉ quét dải CIDR được cấp quyền và loại trùng Target |
+| US-12 | Operator | nhận tóm tắt sự cố có kiểm chứng từ AI Assistant và thông báo qua Telegram | đọc nhanh ngữ cảnh sự cố từ xa | FC-51, FC-52 | P2 | Chỉ mang tính hỗ trợ đọc/tóm tắt; không tự động thực thi thay đổi hệ thống |
