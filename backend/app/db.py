@@ -4,9 +4,9 @@ Khung T28 chỉ có bảng meta. Các bảng nghiệp vụ thêm ở task sau
 (alerts: T55; incident: T56; thí nghiệm: T68).
 """
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 SCHEMA_VERSION = 1
 

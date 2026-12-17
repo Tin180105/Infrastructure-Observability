@@ -1,0 +1,115 @@
+rule_files:
+  - /etc/prometheus/rules/alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # 1. HostHighCpu: vượt 80% liên tục >= 2m phải firing (S1)
+  - interval: 15s
+    input_series:
+      - series: 'node_cpu_seconds_total{env="lab",zone="zone-a",rack="rack-02",host="host-01",service="node-exporter",tier="infrastructure",mode="idle"}'
+        values: '0+1.5x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HostHighCpu
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              env: lab
+              zone: zone-a
+              rack: rack-02
+              host: host-01
+              service: node-exporter
+              tier: infrastructure
+            exp_annotations:
+              summary: "CPU cao trên host-01"
+              description: "CPU sử dụng 90.0% (ngưỡng nháp 80%) trong hơn 2 phút."
+
+  # 2. HostHighCpu: spike ngắn < 2m không được firing (S4)
+  - interval: 15s
+    input_series:
+      - series: 'node_cpu_seconds_total{env="lab",zone="zone-a",rack="rack-02",host="host-01",service="node-exporter",tier="infrastructure",mode="idle"}'
+        values: '0+13.5x4 54+1.5x4 60+13.5x12'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HostHighCpu
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: HostHighCpu
+        exp_alerts: []
+
+  # 3. HostHighMemory: RAM > 85% trong 2m
+  - interval: 15s
+    input_series:
+      - series: 'node_memory_MemTotal_bytes{host="host-01"}'
+        values: '1000+0x16'
+      - series: 'node_memory_MemAvailable_bytes{host="host-01"}'
+        values: '100+0x16'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HostHighMemory
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: host-01
+            exp_annotations:
+              summary: "RAM cao trên host-01"
+              description: "RAM sử dụng 90.0% (ngưỡng nháp 85%)."
+
+  # 4. HostDiskAlmostFull: > 85% cho ext4, bỏ qua tmpfs
+  - interval: 15s
+    input_series:
+      - series: 'node_filesystem_size_bytes{host="host-01",mountpoint="/",fstype="ext4"}'
+        values: '1000+0x16'
+      - series: 'node_filesystem_avail_bytes{host="host-01",mountpoint="/",fstype="ext4"}'
+        values: '100+0x16'
+      - series: 'node_filesystem_size_bytes{host="host-01",mountpoint="/tmp",fstype="tmpfs"}'
+        values: '1000+0x16'
+      - series: 'node_filesystem_avail_bytes{host="host-01",mountpoint="/tmp",fstype="tmpfs"}'
+        values: '0+0x16'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HostDiskAlmostFull
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              host: host-01
+              mountpoint: "/"
+              fstype: ext4
+            exp_annotations:
+              summary: "Đĩa gần đầy: /"
+              description: "Dung lượng dùng 90.0% (ngưỡng nháp 85%)."
+
+  # 5. ExporterDown: up == 0 trong 1m
+  - interval: 15s
+    input_series:
+      - series: 'up{job="node",instance="node-exporter:9100"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ExporterDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: node
+              instance: node-exporter:9100
+            exp_annotations:
+              summary: "Mất kết nối metric: node"
+              description: "Target node-exporter:9100 của job node không scrape được."
+
+  # 6. EndpointDown: probe_success == 0 trong 30s (S3)
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="blackbox-http",instance="http://demo-app:8000/health"}'
+        values: '0+0x8'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: EndpointDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: blackbox-http
+              instance: "http://demo-app:8000/health"
+            exp_annotations:
+              summary: "Endpoint không phản hồi: http://demo-app:8000/health"
+              description: "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây."
