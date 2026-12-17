@@ -1,5 +1,6 @@
-# Ngưỡng dưới đây là GIÁ TRỊ KHỞI ĐẦU (nháp). Hiệu chỉnh sau khi đo baseline (tuần 4)
-# và thống nhất với UTH, mentor VNPT. Mệnh đề "for" giúp lọc cảnh báo giả do spike ngắn (S4).
+
+# Luật cảnh báo Prometheus - đã đối chiếu baseline 26/11/2026, chưa thống nhất
+
 groups:
   - name: host
     rules:
@@ -10,7 +11,8 @@ groups:
           severity: warning
         annotations:
           summary: "CPU cao trên {{ $labels.host }}"
-          description: "CPU sử dụng {{ $value | printf \"%.1f\" }}% (ngưỡng nháp 80%) trong hơn 2 phút."
+          description: "CPU sử dụng {{ $value | printf \"%.1f\" }}% (ngưỡng 80%) trong hơn 2 phút."
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostHighCpu.md"
 
       - alert: HostHighMemory
         expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 85
@@ -19,7 +21,8 @@ groups:
           severity: warning
         annotations:
           summary: "RAM cao trên {{ $labels.host }}"
-          description: "RAM sử dụng {{ $value | printf \"%.1f\" }}% (ngưỡng nháp 85%)."
+          description: "RAM sử dụng {{ $value | printf \"%.1f\" }}% (ngưỡng 85%) trong hơn 2 phút."
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostHighMemory.md"
 
       - alert: HostDiskAlmostFull
         expr: |
@@ -30,7 +33,8 @@ groups:
           severity: critical
         annotations:
           summary: "Đĩa gần đầy: {{ $labels.mountpoint }}"
-          description: "Dung lượng dùng {{ $value | printf \"%.1f\" }}% (ngưỡng nháp 85%)."
+          description: "Dung lượng dùng {{ $value | printf \"%.1f\" }}% (ngưỡng 85%)."
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostDiskAlmostFull.md"
 
       - alert: ExporterDown
         expr: up == 0
@@ -40,6 +44,7 @@ groups:
         annotations:
           summary: "Mất kết nối metric: {{ $labels.job }}"
           description: "Target {{ $labels.instance }} của job {{ $labels.job }} không scrape được."
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/ExporterDown.md"
 
   - name: service
     rules:
@@ -51,3 +56,4 @@ groups:
         annotations:
           summary: "Endpoint không phản hồi: {{ $labels.instance }}"
           description: "Blackbox không truy cập được {{ $labels.instance }} trong hơn 30 giây."
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md"
