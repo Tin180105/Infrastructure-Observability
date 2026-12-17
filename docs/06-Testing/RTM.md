@@ -1,14 +1,24 @@
-# Ma trận Truy vết Yêu cầu (RTM) — IMS (N4.7)
+### 5.2. Ma trận truy vết BR – FC
 
-| Mục tiêu (OBJ) | Yêu cầu nghiệp vụ (BR) | Chức năng (FC) | Phi chức năng (NFR) | Kịch bản kiểm thử | KPI đánh giá |
-| --- | --- | --- | --- | --- | --- |
-| OBJ-01 | BR-01, BR-02 | FC-01 – FC-12 | NFR-01, NFR-02, NFR-04 | S1, S2, S9 | Data Collection Success Rate |
-| OBJ-02 | BR-02 | FC-13 – FC-16 | NFR-05, NFR-08 | S1, S2, S3, S5 | Detection Time |
-| OBJ-03 | BR-03, BR-04, BR-05 | FC-19 – FC-23 | NFR-01, NFR-03 | S1, S2, S3 | Detection Time, Notification Time, End-to-End Alert Time, Recovery Detection Time, Detection Rate |
-| OBJ-04 | BR-09, BR-10 | FC-15, FC-28, FC-29 | NFR-03 | S8 | Detection Time, Recovery Detection Time |
-| OBJ-05 | BR-06, BR-11 | FC-17, FC-30, FC-31, FC-32 | NFR-08 | S6, S9 | Correlation Accuracy |
-| OBJ-06 | BR-12, BR-15 | FC-33, FC-34, FC-18 | NFR-08 | S6, S9 | Root Cause Accuracy, Impact Precision, Impact Recall |
-| OBJ-07 | BR-13 | FC-24 – FC-27, FC-43 | NFR-01 | S4, S7, S6 | Alert Reduction Rate |
-| OBJ-08 | BR-14 | FC-35 – FC-39, FC-50 | NFR-07, NFR-08 | S5, S10 | Precision, Recall, F1-score, FPR, Detection Delay, False Alerts per Day |
-| OBJ-09 | BR-16, BR-17, BR-18 | FC-12, FC-46 – FC-49 | NFR-02, NFR-04 | S11 | Data Collection Success Rate |
-| OBJ-10 | BR-07, BR-08 | FC-40 – FC-45 | NFR-06, NFR-07, NFR-09 | S1 – S11 | Toàn bộ KPI Mục 12 |
+| BR | Yêu cầu | Ưu tiên | FC liên quan |
+| --- | --- | --- | --- |
+| BR-01 | Giám sát tập trung nhiều máy chủ và dịch vụ | P0 | FC-01, FC-02, FC-08, FC-09, FC-13 |
+| BR-02 | Cung cấp dữ liệu tài nguyên và xu hướng | P0 | FC-03, FC-04, FC-05, FC-06, FC-07, FC-11, FC-13, FC-16 |
+| BR-03 | Phát hiện dịch vụ ngừng hoạt động | P0 | FC-08, FC-10, FC-14 |
+| BR-04 | Phân loại và gửi cảnh báo | P0 | FC-19, FC-20, FC-21, FC-39 |
+| BR-05 | Lưu cảnh báo và phục hồi | P0 | FC-22, FC-23 |
+| BR-06 | Hỗ trợ phân tích và xử lý sự cố | P0 | FC-17 |
+| BR-07 | Mô phỏng sự cố và đánh giá KPI | P0 | FC-40, FC-41, FC-42, FC-43, FC-44, FC-45 |
+| BR-08 | Môi trường có khả năng tái lập | P0 | FC-01, FC-40, FC-45 |
+| BR-09 | Giám sát Monitoring Stack | P0 | FC-11, FC-15, FC-28 |
+| BR-10 | Phát hiện IMS lỗi từ thành phần độc lập | P0 | FC-29 |
+| BR-11 | Tương quan cảnh báo | P0 | FC-31, FC-32, FC-44 |
+| BR-12 | Xác định nguyên nhân nghi ngờ và ảnh hưởng | P0 | FC-17, FC-33, FC-34, FC-44 |
+| BR-13 | Hạn chế cảnh báo dư thừa | P0 | FC-24, FC-25, FC-26, FC-27, FC-43 |
+| BR-14 | So sánh phương pháp phát hiện bất thường | P0 | FC-35, FC-36, FC-37, FC-38, FC-39 |
+| BR-15 | Mô hình hóa quan hệ Host, Container, Service | P0 | FC-12, FC-18, FC-30 |
+| BR-16 | Nghiên cứu Server, Cloud, DC | P0 | FC-12, FC-30 |
+| BR-17 | Tự động phát hiện và đăng ký máy chủ | P1 | FC-46, FC-47 |
+| BR-18 | Tích hợp Cloud và triển khai Exporter hàng loạt | P1 | FC-48, FC-49 |
+| BR-19 | Ứng dụng Machine Learning | P1 | FC-50 |
+| BR-20 | AI Assistant và Telegram | P2 | FC-51, FC-52 |

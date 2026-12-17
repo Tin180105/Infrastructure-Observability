@@ -1,17 +1,21 @@
-# Kế hoạch Kiểm thử (Test Plan) — IMS (N4.7)
+## 4. YÊU CẦU PHI CHỨC NĂNG
 
-> Chuyển thể từ BRD v1.0 (Mục 9, 11, 12, 13, 14).
+| Mã | Nhóm | Yêu cầu BRD | Cách kiểm chứng đề xuất |
+| --- | --- | --- | --- |
+| NFR-01 | Hiệu năng | Thu thập và xử lý phù hợp mục tiêu | Đo scrape, query, xử lý webhook và độ trễ; mục tiêu TBD. |
+| NFR-02 | Mở rộng | Bổ sung máy chủ không đổi toàn bộ kiến trúc | Thêm Host thứ hai và target mới không đổi kiến trúc. |
+| NFR-03 | Tin cậy | Phát hiện mất dữ liệu và lỗi Stack | Dừng exporter/Stack; kiểm tra freshness và Watchdog. |
+| NFR-04 | Bảo mật | Chỉ giám sát đối tượng được cấp quyền | Kiểm tra allowlist, quyền cấu hình, secret không nằm trong repo. |
+| NFR-05 | Sử dụng | Dashboard rõ ràng | Kiểm tra bộ lọc, đơn vị, trạng thái No data. |
+| NFR-06 | Bảo trì | Cấu hình và mã nguồn rõ ràng | Kiểm tra README, cấu hình có phiên bản, test rule. |
+| NFR-07 | Tái lập | Triển khai và kiểm thử lại được | Clone sạch, chạy Compose và kịch bản lại. |
+| NFR-08 | Nhất quán | Đối chiếu theo thời gian và đối tượng | Đồng bộ UTC, ID đối tượng, timestamp; đối chiếu log. |
+| NFR-09 | An toàn | Gây lỗi trong Lab | Chỉ Lab, timeout và cleanup; không gây lỗi production. |
+| NFR-10 | Kiểm chứng | Xác minh nội dung AI bằng thực nghiệm | Đối chiếu kết quả AI với bằng chứng và thực nghiệm. |
 
-## 1. Mục tiêu & Phạm vi kiểm thử
+## 5. KIỂM THỬ, TRUY VẾT VÀ NGHIỆM THU
 
-Kiểm chứng luồng hoạt động end-to-end của IMS từ thu thập metric, phát hiện sự cố, gửi cảnh báo, Watchdog độc lập, tương quan Incident, giảm cảnh báo dư thừa, phát hiện bất thường đến phục hồi và tính toán các chỉ số KPI trong môi trường Lab cô lập (`NFR-09`).
-
-- **Phạm vi bắt buộc (6 kịch bản):** `S1` (CPU quá tải), `S2` (Disk gần đầy), `S3` (Dịch vụ ngừng), `S4` (CPU tăng ngắn hạn), `S6` (Sự cố dây chuyền), `S8` (Stack lỗi).
-- **Phạm vi mở rộng & đề xuất:** `S5`, `S7`, `S9`, `S10`, `S11`.
-
-## 2. Danh mục kịch bản kiểm thử (S1 – S11)
-
-| Mã | Kịch bản | Kết quả mong muốn | Ưu tiên |
+| Mã | Kịch bản | Mục tiêu | Phạm vi |
 | --- | --- | --- | --- |
 | S1 | CPU quá tải | Phát hiện và cảnh báo | Bắt buộc |
 | S2 | Disk gần đầy | Cảnh báo dung lượng | Bắt buộc |
@@ -25,65 +29,48 @@ Kiểm chứng luồng hoạt động end-to-end của IMS từ thu thập metri
 | S10 | Bất thường dưới ngưỡng | So sánh phương pháp | Đề xuất |
 | S11 | Máy chủ mới | Kiểm tra Auto Discovery | Mở rộng |
 
-## 3. Phương pháp kiểm thử theo Module nghiên cứu (BRD Mục 9)
+### 5.1. Chỉ số đánh giá
 
-- **Self-Monitoring & Watchdog (9.1):** Dừng từng Container Prometheus, Alertmanager, Grafana; ngắt kết nối Target; làm lỗi Webhook. Ghi thời điểm lỗi, thời điểm Watchdog phát hiện, thời điểm nhận thông báo và kiểm tra phục hồi sau khi khởi động lại.
-- **Alert Correlation (9.2):** Kiểm thử cả lỗi dây chuyền (`Database → API → Website`) và hai lỗi độc lập xảy ra đồng thời (không được gom nhầm).
-- **Impact Analysis (9.3):** Duyệt đồ thị phụ thuộc, phân biệt thành phần có nguy cơ và thành phần đã xác nhận ảnh hưởng qua probe/metrics; kiểm tra tránh lặp chu trình.
-- **Alert Noise Reduction (9.4):** Dùng Alertmanager (`grouping`, `deduplication`, `inhibition`) làm baseline đối chứng với phương pháp theo Topology trên cùng kịch bản và dữ liệu.
-- **Anomaly Detection (9.5):** Tách dữ liệu theo thời gian thành tập baseline và tập kiểm thử; chạy ít nhất 2 phương pháp cùng tập có nhãn; đo Precision, Recall, F1, FPR, Detection Delay.
+Mốc UTC: t_inject (gây lỗi), t_firing (kích hoạt), t_notify (điểm nhận đo được), t_restore (phục hồi thực tế), t_resolved (ghi nhận kết thúc). Detection Time = t_firing − t_inject; Notification Time = t_notify − t_firing; E2E = t_notify − t_inject; Recovery Detection Time = t_resolved − t_restore. Thiếu mốc: N/A. Không coi webhook receipt là thông báo tới người dùng.
 
-## 4. Chỉ số đánh giá (KPI)
+| KPI | Ý nghĩa |
+| --- | --- |
+| Detection Time | Từ gây lỗi đến phát hiện |
+| Notification Time | Từ kích hoạt đến nhận thông báo tại điểm đo |
+| End-to-End Alert Time | Từ gây lỗi đến nhận thông báo |
+| Recovery Detection Time | Từ phục hồi thực tế đến ghi nhận |
+| Detection Rate | Tỷ lệ sự cố phát hiện |
+| Data Collection Success Rate | Tỷ lệ thu thập thành công |
 
-| Nhóm | KPI | Ý nghĩa |
-| --- | --- | --- |
-| Giám sát | Detection Time | Từ gây lỗi đến phát hiện |
-| Giám sát | Notification Time | Từ kích hoạt đến nhận thông báo tại điểm đo |
-| Giám sát | End-to-End Alert Time | Từ gây lỗi đến nhận thông báo |
-| Giám sát | Recovery Detection Time | Từ phục hồi thực tế đến ghi nhận |
-| Giám sát | Detection Rate | Tỷ lệ sự cố phát hiện |
-| Giám sát | Data Collection Success Rate | Tỷ lệ thu thập thành công |
-| Cảnh báo & tương quan | Alert Reduction Rate | Tỷ lệ giảm thông báo |
-| Cảnh báo & tương quan | Correlation Accuracy | Độ chính xác gom sự cố |
-| Cảnh báo & tương quan | Root Cause Accuracy | Tỷ lệ đúng nguyên nhân đã biết |
-| Cảnh báo & tương quan | Impact Precision | Tỷ lệ dự đoán ảnh hưởng đúng |
-| Cảnh báo & tương quan | Impact Recall | Tỷ lệ ảnh hưởng thực tế được phát hiện |
-| Anomaly Detection | Precision | Tỷ lệ phát hiện đúng trong số dự đoán |
-| Anomaly Detection | Recall | Tỷ lệ bất thường thực tế được phát hiện |
-| Anomaly Detection | F1-score | Tổng hợp Precision và Recall |
-| Anomaly Detection | False Positive Rate | Tỷ lệ bình thường bị báo sai |
-| Anomaly Detection | Detection Delay | Độ trễ phát hiện |
-| Anomaly Detection | False Alerts per Day | Số cảnh báo sai mỗi ngày |
+| KPI | Ý nghĩa |
+| --- | --- |
+| Alert Reduction Rate | Tỷ lệ giảm thông báo |
+| Correlation Accuracy | Độ chính xác gom sự cố |
+| Root Cause Accuracy | Tỷ lệ đúng nguyên nhân đã biết |
+| Impact Precision | Tỷ lệ dự đoán ảnh hưởng đúng |
+| Impact Recall | Tỷ lệ ảnh hưởng thực tế được phát hiện |
 
-## 5. Rủi ro kiểm thử & Biện pháp kiểm soát
+| KPI | Ý nghĩa |
+| --- | --- |
+| Precision | Tỷ lệ phát hiện đúng trong số dự đoán |
+| Recall | Tỷ lệ bất thường thực tế được phát hiện |
+| F1-score | Tổng hợp Precision và Recall |
+| False Positive Rate | Tỷ lệ bình thường bị báo sai |
+| Detection Delay | Độ trễ phát hiện |
+| False Alerts per Day | Số cảnh báo sai mỗi ngày |
 
-| Mã | Rủi ro | Biện pháp |
-| --- | --- | --- |
-| R-01 | Phạm vi quá lớn | Ưu tiên hoàn thành P0 trước P1/P2 |
-| R-02 | Chỉ cài công cụ | Phát triển Module nghiên cứu |
-| R-03 | Trùng chức năng | Phân định trách nhiệm |
-| R-04 | Thiếu dữ liệu | Thu thập sớm, dùng dữ liệu công khai phù hợp |
-| R-05 | Thuật toán kém | So sánh cùng dữ liệu |
-| R-06 | Cảnh báo thừa hoặc bỏ sót | Kiểm thử độc lập và dây chuyền |
-| R-07 | IMS lỗi | Watchdog độc lập |
-| R-08 | Thiếu tài nguyên | Tối ưu VM/Container |
-| R-09 | Chi phí Cloud | Giới hạn tài nguyên và kiểm soát phí |
-| R-10 | AI thiếu chính xác | Kiểm chứng |
-| R-11 | Tài liệu quá nhiều | Tinh gọn, cập nhật song song |
+Detection Rate = số sự cố phát hiện / số sự cố thật; Collection Success Rate = scrape thành công / tổng lần scrape; Alert Reduction Rate = (số thông báo trước − sau)/số trước. Precision = TP/(TP+FP); Recall = TP/(TP+FN); F1 = 2PR/(P+R); FPR = FP/(FP+TN). Mẫu số 0 ghi N/A; định nghĩa đơn vị đánh giá theo lần thử hoặc sự kiện phải thống nhất trước đo.
 
-## 6. Tiêu chí nghiệm thu kiểm thử
+### 5.3. Điều kiện nghiệm thu và vấn đề cần chốt
 
-| Mã | Tiêu chí | Loại |
-| --- | --- | --- |
-| AC-01 | Giám sát ít nhất hai máy chủ và Metrics cơ bản. | Bắt buộc |
-| AC-02 | Giám sát Container, Website, API và dịch vụ. | Bắt buộc |
-| AC-03 | Có ba nhóm Dashboard. | Bắt buộc |
-| AC-04 | Phát hiện, gửi, lưu cảnh báo và phục hồi. | Bắt buộc |
-| AC-05 | Watchdog độc lập phát hiện lỗi Stack. | Bắt buộc |
-| AC-06 | Tương quan theo phụ thuộc, xác định nguyên nhân nghi ngờ và ảnh hưởng. | Bắt buộc |
-| AC-07 | Đánh giá giảm cảnh báo dư thừa. | Bắt buộc |
-| AC-08 | So sánh ít nhất hai phương pháp phát hiện bất thường. | Bắt buộc |
-| AC-09 | Hoàn thành sáu kịch bản bắt buộc và báo cáo KPI thực nghiệm. | Bắt buộc |
-| AC-10 | Mã nguồn, cấu hình, hướng dẫn tái lập, báo cáo và Demo. | Bắt buộc |
-| AC-11 | Kết quả bất thường phải được chuyển thành cảnh báo thực nghiệm có thể truy vết; kết quả Incident phải có cách xem trên Grafana hoặc nguồn hiển thị tương thích. | Đề xuất bổ sung |
-| AC-12 | Đối với tương quan, cần kiểm thử cả lỗi dây chuyền và hai lỗi độc lập xảy ra đồng thời. | Đề xuất bổ sung |
+Nghiệm thu P0: ít nhất hai Host, ba Dashboard, cảnh báo/lịch sử, Watchdog độc lập, tương quan và ảnh hưởng, giảm nhiễu, so sánh ít nhất hai phương pháp bất thường, sáu kịch bản bắt buộc và KPI đo thực tế, repository tái lập.
+
+| Vấn đề | Trạng thái / quyết định cần xác nhận |
+| --- | --- |
+| Ngưỡng, for, scrape interval, retention, KPI mục tiêu | TBD – Mentor/nhóm thống nhất sau đo baseline. |
+| FC-39 | P0 theo BRD; bổ sung Task và xác nhận phạm vi. |
+| API Backend, schema SQLite, nguồn Grafana Incident | Thiết kế logic đề xuất; chốt hợp đồng kỹ thuật trước code. |
+| Ma trận quyền, cơ chế retry, giới hạn trường | Đề xuất; chưa được duyệt. |
+| Cloud, AI, Telegram, auto discovery | Không bắt buộc nghiệm thu P0. |
+
+Không có số liệu KPI thực tế hoặc xác nhận triển khai trong tài liệu này.
