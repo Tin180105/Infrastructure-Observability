@@ -1,0 +1,15 @@
+# Danh sách Test Cases (S1 – S11) — IMS (N4.7)
+
+| TC ID | Kịch bản | Tên kịch bản | Tiền điều kiện | Các bước thực hiện | Kết quả mong muốn | Loại ưu tiên | Trạng thái |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-S1 | S1 | CPU quá tải | Lab 2 host đang chạy bình thường; rule HostHighCpu hoạt động | Tạo tải CPU vượt ngưỡng liên tục quá thời gian `for` (ví dụ `stress-ng` trên `ubuntu-target` hoặc `/load/cpu`) | Prometheus firing `HostHighCpu`; Alertmanager gửi thông báo; Dashboard hiển thị đỉnh CPU | Bắt buộc | Chưa chốt báo cáo |
+| TC-S2 | S2 | Disk gần đầy | Lab hoạt động; rule HostDiskAlmostFull kích hoạt | Tăng dung lượng sử dụng trên phân vùng/volume giới hạn vượt ngưỡng trong thời gian `for` | Cảnh báo `HostDiskAlmostFull` kích hoạt đúng mountpoint | Bắt buộc | Chưa thực hiện |
+| TC-S3 | S3 | Dịch vụ ngừng | `demo-web → demo-app → demo-db` đang chạy bình thường | Dừng `demo-app` hoặc `demo-db` trong Lab, theo dõi Blackbox probe | `probe_success == 0`; `EndpointDown` firing sau thời gian `for`; khôi phục về `resolved` khi bật lại | Bắt buộc | Chưa chốt báo cáo |
+| TC-S4 | S4 | CPU tăng ngắn hạn (spike) | Rule `HostHighCpu` cấu hình `for` > thời gian spike | Tạo spike CPU ngắn hơn thời gian `for` rồi dừng | Không phát sinh cảnh báo firing giả (hạn chế cảnh báo thừa) | Bắt buộc | Chưa chốt báo cáo |
+| TC-S5 | S5 | Rò rỉ bộ nhớ | Theo dõi RAM dài hạn trên Host/Container | Tăng dần mức sử dụng RAM theo thời gian | Nhận biết xu hướng tăng RAM (`predict_linear` / `HostHighMemory`) | Mở rộng | Kế hoạch |
+| TC-S6 | S6 | Sự cố dây chuyền | Backend nhận webhook và có đồ thị phụ thuộc Web-API-DB | 1) Gây lỗi DB kéo theo API & Web lỗi; 2) Gây thêm 2 lỗi độc lập đồng thời | 1) Gom thành 1 Incident, đánh dấu DB là nguyên nhân nghi ngờ kèm bằng chứng; 2) 2 lỗi độc lập không bị gom chung | Bắt buộc | Chờ Backend T56 |
+| TC-S7 | S7 | Chập chờn (Flapping) | Cấu hình Alertmanager deduplication & thời gian `for`/`resolved` | Bật/tắt dịch vụ liên tục trong thời gian ngắn | Hạn chế gửi thông báo lặp liên tục; vẫn truy vết được lịch sử | Mở rộng | Kế hoạch |
+| TC-S8 | S8 | Stack lỗi | Watchdog độc lập chạy ở môi trường tách biệt với IMS | Dừng Prometheus, Alertmanager, Grafana hoặc làm lỗi Webhook | Watchdog phát hiện và gửi cảnh báo qua kênh độc lập; ghi nhận phục hồi khi bật lại | Bắt buộc | Chờ Watchdog |
+| TC-S9 | S9 | Máy chủ ngừng | `host-02` chạy `demo-db` đang được giám sát | Ngừng toàn bộ VM/`host-02` | Phân tích đúng dịch vụ phụ thuộc trên `host-01` bị ảnh hưởng; phân biệt mất Exporter vs Host ngừng | Mở rộng | Kế hoạch |
+| TC-S10 | S10 | Bất thường dưới ngưỡng | Có dữ liệu baseline bình thường và dữ liệu kiểm thử tách biệt | Đẩy tải tăng bất thường (ví dụ 25% → 75% dưới ngưỡng tĩnh 90%) | So sánh >= 2 phương pháp anomaly detection; chuyển kết quả thành cảnh báo thực nghiệm có bằng chứng (`FC-39`) | Đề xuất | Kế hoạch |
+| TC-S11 | S11 | Máy chủ mới (Auto Discovery) | Khai báo dải mạng CIDR được cấp quyền | Khởi chạy thêm máy chủ có Exporter trong dải CIDR | Phát hiện Endpoint, kiểm tra Exporter, loại trùng và cập nhật Target hợp lệ | Mở rộng (P1) | Kế hoạch |
