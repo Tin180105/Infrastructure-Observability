@@ -1,0 +1,212 @@
+name: CI Checks
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+jobs:
+  # 1, 2, 3, 4, 11: Backend Python (Ruff), Unit Test, API, SQLite & Watchdog (Pytest)
+  python-backend:
+    name: Python Lint & Tests (Ruff + Pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install backend dependencies & Ruff
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements-dev.txt ruff
+
+      # Hạng mục 1: Kiểm tra lỗi cú pháp & chất lượng code Backend Python
+      - name: "[1] Ruff lint check (backend)"
+        run: ruff check --config backend/ruff.toml backend
+
+      # Hạng mục 2, 3, 4: Unit Test, API (Request/Response/HTTP Status), SQLite (đọc/ghi/truy vấn)
+      - name: "[2, 3, 4] Pytest Unit, API & SQLite tests"
+        working-directory: backend
+        run: pytest -v -p no:cacheprovider
+
+      # Hạng mục 11: Watchdog logic test (tự động chạy khi module watchdog có trong repo)
+      - name: "[11] Pytest Watchdog logic tests"
+        run: |
+          if [ -d "watchdog" ] && ls watchdog/tests/test_*.py >/dev/null 2>&1; then
+            if [ -f "watchdog/requirements-dev.txt" ]; then
+              pip install -r watchdog/requirements-dev.txt
+            elif [ -f "watchdog/requirements.txt" ]; then
+              pip install -r watchdog/requirements.txt
+            fi
+            pytest watchdog -v -p no:cacheprovider
+          elif ls backend/tests/*watchdog*.py >/dev/null 2>&1; then
+            pytest backend/tests/*watchdog*.py -v -p no:cacheprovider
+          else
+            echo "::notice::Watchdog module/tests not yet present in repository (FC-29); skipping Watchdog pytest."
+          fi
+
+  # 5, 6, 7, 8: Monitoring Config Validation (Promtool, Amtool, Grafana JSON Validator)
+  monitoring-configs:
+    name: Monitoring Configs (Promtool, Amtool, Grafana JSON)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Load pinned image versions from .env.example
+        run: |
+          set -a
+          source .env.example
+          set +a
+          echo "PROMETHEUS_VERSION=$PROMETHEUS_VERSION" >> "$GITHUB_ENV"
+          echo "ALERTMANAGER_VERSION=$ALERTMANAGER_VERSION" >> "$GITHUB_ENV"
+
+      # Hạng mục 5: Kiểm tra cấu hình prometheus.yml
+      - name: "[5] Promtool check Prometheus config"
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            -v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" \
+            --entrypoint promtool \
+            "prom/prometheus:${PROMETHEUS_VERSION}" \
+            check config /etc/prometheus/prometheus.yml
+
+      # Hạng mục 6: Kiểm tra cú pháp và logic Alert Rules
+      - name: "[6] Promtool check & test Alert Rules"
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" \
+            --entrypoint promtool \
+            "prom/prometheus:${PROMETHEUS_VERSION}" \
+            check rules /etc/prometheus/rules/alerts.yml
+
+          docker run --rm \
+            -v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" \
+            -v "$PWD/infra/prometheus/tests:/etc/prometheus/tests:ro" \
+            --entrypoint promtool \
+            "prom/prometheus:${PROMETHEUS_VERSION}" \
+            test rules /etc/prometheus/tests/alerts.test.yml
+
+      # Hạng mục 7: Kiểm tra cấu hình Alertmanager
+      - name: "[7] Amtool check Alertmanager config"
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
+            --entrypoint amtool \
+            "prom/alertmanager:${ALERTMANAGER_VERSION}" \
+            check-config /etc/alertmanager/alertmanager.yml
+
+      # Hạng mục 8: Kiểm tra cú pháp JSON Dashboard Grafana & YAML provisioning
+      - name: "[8] Validate Grafana Dashboard JSON & YAML configs"
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+
+          dashboards = list(Path("infra/grafana").rglob("*.json"))
+          assert dashboards, "No Grafana JSON dashboards found"
+          for p in dashboards:
+              data = json.loads(p.read_text(encoding="utf-8"))
+              for key in ("uid", "title", "panels", "schemaVersion"):
+                  assert key in data, f"{p}: missing required key '{key}'"
+              print(f"OK Grafana JSON: {p} ({len(data['panels'])} panels)")
+          EOF
+          python3 -m pip install --quiet pyyaml
+          python3 - <<'EOF'
+          import yaml
+          from pathlib import Path
+
+          for p in Path("infra").rglob("*.yml"):
+              yaml.safe_load(p.read_text(encoding="utf-8"))
+              print(f"OK YAML: {p}")
+          EOF
+
+  # 9, 10: Docker Compose & Dockerfile Build
+  docker-build-and-compose:
+    name: Docker Compose & Dockerfile Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Hạng mục 9: Kiểm tra cấu hình Docker Compose (VM1 & VM2)
+      - name: "[9] Validate Docker Compose configs"
+        run: |
+          cp .env.example .env
+          docker compose -f docker-compose.yml config -q
+          docker compose --project-directory . -f infra/host2/docker-compose.host2.yml config -q
+
+      # Hạng mục 10: Kiểm tra khả năng build image từ Dockerfile
+      - name: "[10] Build Docker images (backend & demo-app)"
+        run: |
+          docker build -t n47-backend:ci ./backend
+          docker build -t n47-demo-app:ci ./demo-app
+
+  # 12: Security Scan (pip-audit & Trivy)
+  security-scan:
+    name: Security Scan (pip-audit + Trivy)
+    runs-on: ubuntu-latest
+    needs: [docker-build-and-compose]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Hạng mục 12a: Kiểm tra lỗ hổng bảo mật thư viện Python
+      - name: "[12] Run pip-audit on requirements"
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+          pip-audit -r demo-app/requirements.txt
+
+      # Hạng mục 12b: Trivy quét lỗ hổng repo & misconfiguration
+      - name: "[12] Trivy filesystem vulnerability scan"
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+      - name: "[12] Trivy IaC & secret report (non-blocking)"
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+
+      # Hạng mục 12c: Trivy quét Docker images build từ Dockerfile
+      - name: "[12] Build & scan Docker images with Trivy"
+        run: |
+          docker build -t n47-backend:ci ./backend
+          docker build -t n47-demo-app:ci ./demo-app
+      - name: Trivy scan backend image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: n47-backend:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy scan demo-app image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: n47-demo-app:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
