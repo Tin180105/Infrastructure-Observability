@@ -17,11 +17,12 @@ Tài liệu được phân bổ từ **BRD v1.0** (*22/11/2026*, trạng thái: 
   - [Business-Rules.md](./02-System-Requirements/Business-Rules.md) — Các quy tắc nghiệp vụ & ràng buộc kỹ thuật (`RULE-01..11`).
 - **[03-Business-Analysis/](./03-Business-Analysis/)**
   - [Use-Case-Diagram.png](./03-Business-Analysis/Use-Case-Diagram.png) — Sơ đồ Use Case tổng quát.
-  - [Use-Case-Specification.md](./03-Business-Analysis/Use-Case-Specification.md) — Đặc tả `UC-01` đến `UC-08`.
+  - [Use-Case-Specification.md](./03-Business-Analysis/Use-Case-Specification.md) — Đặc tả `UC-01` đến `UC-08` / thông tin chung & điều kiện `FC-01..52`.
   - [User-Stories.md](./03-Business-Analysis/User-Stories.md) — User Stories (`US-01..12`) kèm tiêu chí chấp nhận.
-  - [Business-Process/Monitoring-and-Alerting-Workflow.md](./03-Business-Analysis/Business-Process/Monitoring-and-Alerting-Workflow.md) — Quy trình nghiệp vụ (Metrics, Alerting/Correlation, Watchdog, Anomaly Detection, Auto Discovery).
+  - [Activity-Diagram/README.md](./03-Business-Analysis/Activity-Diagram/README.md) — 52 ảnh Activity Diagram (`FC-01..FC-52`) trích từ SRS.
+  - [Business-Process/Monitoring-and-Alerting-Workflow.md](./03-Business-Analysis/Business-Process/Monitoring-and-Alerting-Workflow.md) — Quy trình nghiệp vụ, 6 DFD (`dfd/`) và 52 Flowchart (`flowcharts/`).
 - **[04-UI-UX/](./04-UI-UX/)**
-  - [Figma-Link.md](./04-UI-UX/Figma-Link.md) — Định hướng giao diện chính trên 3 nhóm Dashboard Grafana.
+  - [Figma-Link.md](./04-UI-UX/Figma-Link.md) — Giao tiếp người dùng, luồng màn hình (`Wireframe/`) và đặc tả Dashboard từ SRS.
   - [Screen-Flow.png](./04-UI-UX/Screen-Flow.png) — Luồng thao tác vận hành & nghiệm thu trên Grafana.
 - **[05-System-Design/](./05-System-Design/)**
   - [System-Architecture.png](./05-System-Design/System-Architecture.png) — Sơ đồ kiến trúc Monitoring Stack, Backend Python & Independent Watchdog.
