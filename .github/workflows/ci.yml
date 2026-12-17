@@ -174,7 +174,7 @@ jobs:
 
       # Hạng mục 12b: Trivy quét lỗ hổng repo & misconfiguration
       - name: "[12] Trivy filesystem vulnerability scan"
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -183,7 +183,7 @@ jobs:
           exit-code: "1"
 
       - name: "[12] Trivy IaC & secret report (non-blocking)"
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -197,14 +197,14 @@ jobs:
           docker build -t n47-backend:ci ./backend
           docker build -t n47-demo-app:ci ./demo-app
       - name: Trivy scan backend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: n47-backend:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - name: Trivy scan demo-app image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: n47-demo-app:ci
           severity: HIGH,CRITICAL
