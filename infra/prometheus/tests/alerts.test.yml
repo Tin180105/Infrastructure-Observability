@@ -113,3 +113,4 @@ tests:
             exp_annotations:
               summary: "Endpoint không phản hồi: http://demo-app:8000/health"
               description: "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md"
