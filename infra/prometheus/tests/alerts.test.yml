@@ -79,6 +79,7 @@ tests:
             exp_annotations:
               summary: "Đĩa gần đầy: /"
               description: "Dung lượng dùng 90.0% (ngưỡng nháp 85%)."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostDiskAlmostFull.md"
 
   # 5. ExporterDown: up == 0 trong 1m
   - interval: 15s
@@ -96,6 +97,7 @@ tests:
             exp_annotations:
               summary: "Mất kết nối metric: node"
               description: "Target node-exporter:9100 của job node không scrape được."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/ExporterDown.md"
 
   # 6. EndpointDown: probe_success == 0 trong 30s (S3)
   - interval: 15s
