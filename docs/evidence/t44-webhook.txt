@@ -1,0 +1,224 @@
+POST /webhook/alertmanager
+{
+  "receiver": "default",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "EndpointDown",
+        "env": "lab",
+        "host": "host-01",
+        "instance": "http://demo-web/health",
+        "job": "blackbox-http",
+        "rack": "rack-02",
+        "service": "demo-web",
+        "severity": "critical",
+        "tier": "web",
+        "zone": "zone-a"
+      },
+      "annotations": {
+        "description": "Blackbox không truy cập được http://demo-web/health trong hơn 30 giây.",
+        "summary": "Endpoint không phản hồi: http://demo-web/health"
+      },
+      "startsAt": "2026-12-16T08:35:53.731Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://c7bbee1e4515:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+      "fingerprint": "3906060c8120fbbd"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "EndpointDown",
+    "host": "host-01",
+    "instance": "http://demo-web/health"
+  },
+  "commonLabels": {
+    "alertname": "EndpointDown",
+    "env": "lab",
+    "host": "host-01",
+    "instance": "http://demo-web/health",
+    "job": "blackbox-http",
+    "rack": "rack-02",
+    "service": "demo-web",
+    "severity": "critical",
+    "tier": "web",
+    "zone": "zone-a"
+  },
+  "commonAnnotations": {
+    "description": "Blackbox không truy cập được http://demo-web/health trong hơn 30 giây.",
+    "summary": "Endpoint không phản hồi: http://demo-web/health"
+  },
+  "externalURL": "http://a872c9fb155f:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"EndpointDown\", host=\"host-01\", instance=\"http://demo-web/health\"}",
+  "truncatedAlerts": 0
+}
+POST /webhook/alertmanager
+172.18.0.6 - - [16/Dec/2026 08:36:08] "POST /webhook/alertmanager HTTP/1.1" 200 -
+172.18.0.6 - - [16/Dec/2026 08:36:08] "POST /webhook/alertmanager HTTP/1.1" 200 -
+{
+  "receiver": "default",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "EndpointDown",
+        "env": "lab",
+        "host": "host-01",
+        "instance": "http://demo-app:8000/health",
+        "job": "blackbox-http",
+        "rack": "rack-02",
+        "service": "demo-app",
+        "severity": "critical",
+        "tier": "application",
+        "zone": "zone-a"
+      },
+      "annotations": {
+        "description": "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây.",
+        "summary": "Endpoint không phản hồi: http://demo-app:8000/health"
+      },
+      "startsAt": "2026-12-16T08:35:53.731Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://c7bbee1e4515:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+      "fingerprint": "36baa23508d411c9"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "EndpointDown",
+    "host": "host-01",
+    "instance": "http://demo-app:8000/health"
+  },
+  "commonLabels": {
+    "alertname": "EndpointDown",
+    "env": "lab",
+    "host": "host-01",
+    "instance": "http://demo-app:8000/health",
+    "job": "blackbox-http",
+    "rack": "rack-02",
+    "service": "demo-app",
+    "severity": "critical",
+    "tier": "application",
+    "zone": "zone-a"
+  },
+  "commonAnnotations": {
+    "description": "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây.",
+    "summary": "Endpoint không phản hồi: http://demo-app:8000/health"
+  },
+  "externalURL": "http://a872c9fb155f:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"EndpointDown\", host=\"host-01\", instance=\"http://demo-app:8000/health\"}",
+  "truncatedAlerts": 0
+}
+POST /webhook/alertmanager
+{
+  "receiver": "default",
+  "status": "resolved",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "EndpointDown",
+        "env": "lab",
+        "host": "host-01",
+        "instance": "http://demo-app:8000/health",
+        "job": "blackbox-http",
+        "rack": "rack-02",
+        "service": "demo-app",
+        "severity": "critical",
+        "tier": "application",
+        "zone": "zone-a"
+      },
+      "annotations": {
+        "description": "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây.",
+        "summary": "Endpoint không phản hồi: http://demo-app:8000/health"
+      },
+      "startsAt": "2026-12-16T08:35:53.731Z",
+      "endsAt": "2026-12-16T08:45:23.731Z",
+      "generatorURL": "http://c7bbee1e4515:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+      "fingerprint": "36baa23508d411c9"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "EndpointDown",
+    "host": "host-01",
+    "instance": "http://demo-app:8000/health"
+  },
+  "commonLabels": {
+    "alertname": "EndpointDown",
+    "env": "lab",
+    "host": "host-01",
+    "instance": "http://demo-app:8000/health",
+    "job": "blackbox-http",
+    "rack": "rack-02",
+    "service": "demo-app",
+    "severity": "critical",
+    "tier": "application",
+    "zone": "zone-a"
+  },
+  "commonAnnotations": {
+    "description": "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây.",
+    "summary": "Endpoint không phản hồi: http://demo-app:8000/health"
+  },
+  "externalURL": "http://a872c9fb155f:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"EndpointDown\", host=\"host-01\", instance=\"http://demo-app:8000/health\"}",
+  "truncatedAlerts": 0
+}
+172.18.0.6 - - [16/Dec/2026 08:45:38] "POST /webhook/alertmanager HTTP/1.1" 200 -
+POST /webhook/alertmanager
+{
+  "receiver": "default",
+  "status": "resolved",
+  "alerts": [
+    {
+172.18.0.6 - - [16/Dec/2026 08:45:38] "POST /webhook/alertmanager HTTP/1.1" 200 -
+      "status": "resolved",
+      "labels": {
+        "alertname": "EndpointDown",
+        "env": "lab",
+        "host": "host-01",
+        "instance": "http://demo-web/health",
+        "job": "blackbox-http",
+        "rack": "rack-02",
+        "service": "demo-web",
+        "severity": "critical",
+        "tier": "web",
+        "zone": "zone-a"
+      },
+      "annotations": {
+        "description": "Blackbox không truy cập được http://demo-web/health trong hơn 30 giây.",
+        "summary": "Endpoint không phản hồi: http://demo-web/health"
+      },
+      "startsAt": "2026-12-16T08:35:53.731Z",
+      "endsAt": "2026-12-16T08:45:23.731Z",
+      "generatorURL": "http://c7bbee1e4515:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+      "fingerprint": "3906060c8120fbbd"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "EndpointDown",
+    "host": "host-01",
+    "instance": "http://demo-web/health"
+  },
+  "commonLabels": {
+    "alertname": "EndpointDown",
+    "env": "lab",
+    "host": "host-01",
+    "instance": "http://demo-web/health",
+    "job": "blackbox-http",
+    "rack": "rack-02",
+    "service": "demo-web",
+    "severity": "critical",
+    "tier": "web",
+    "zone": "zone-a"
+  },
+  "commonAnnotations": {
+    "description": "Blackbox không truy cập được http://demo-web/health trong hơn 30 giây.",
+    "summary": "Endpoint không phản hồi: http://demo-web/health"
+  },
+  "externalURL": "http://a872c9fb155f:9093",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"EndpointDown\", host=\"host-01\", instance=\"http://demo-web/health\"}",
+  "truncatedAlerts": 0
+}
