@@ -348,4 +348,532 @@ Kiểm tra sau khôi phục:
 ![Hình 5.3](images/s7-3.png)
 *Hình 5.3: Trạng thái cảnh báo EndpointDown trở về bình thường sau khi dịch vụ được khôi phục và duy trì hoạt động ổn định. Incident được kỳ vọng chuyển sang closed sau khi đáp ứng điều kiện ổn định liên tục 120 giây.*
 
+# T36 – Đặc tả và hướng dẫn kiểm thử các kịch bản S2, S6, S8, S9
 
+## 6. Kịch bản S2 – Disk gần đầy
+
+### 6.1. Mục tiêu
+
+Kiểm tra khả năng phát hiện tình trạng dung lượng ổ đĩa sắp hết thông qua Node Exporter và Prometheus.
+
+Kịch bản sử dụng một filesystem thử nghiệm riêng, không cố tình làm đầy phân vùng hệ điều hành hoặc phân vùng chứa dữ liệu thật.
+
+### 6.2. Cách gây lỗi
+
+Thực hiện trên Host-01.
+
+**Bước 1:** Kiểm tra dung lượng hiện tại:
+
+```bash
+df -h
+```
+
+**Bước 2:** Tạo một file đĩa thử nghiệm dung lượng 512 MB:
+
+```bash
+sudo truncate -s 512M /tmp/s2-disk.img
+```
+
+**Bước 3:** Tạo thiết bị loop:
+
+```bash
+sudo losetup --find --show /tmp/s2-disk.img
+```
+
+Ghi lại thiết bị được trả về, ví dụ `/dev/loop0`.
+
+**Bước 4:** Tạo filesystem và mount:
+
+```bash
+sudo mkfs.ext4 /dev/loop0
+sudo mkdir -p /mnt/s2-test
+sudo mount /dev/loop0 /mnt/s2-test
+```
+
+**Bước 5:** Tạo dữ liệu để làm đầy filesystem thử nghiệm:
+
+```bash
+sudo fallocate -l 460M /mnt/s2-test/fill.dat
+```
+
+**Bước 6:** Kiểm tra dung lượng:
+
+```bash
+df -h /mnt/s2-test
+```
+
+Mục tiêu là đưa mức sử dụng filesystem vượt ngưỡng cảnh báo 85%.
+
+**Lưu ý:** Node Exporter chạy trong container có thể không nhìn thấy filesystem mới mount trên Host-01. Cần kiểm tra metric `node_filesystem_size_bytes` và `node_filesystem_avail_bytes` trước khi đánh giá. Nếu không thấy mountpoint `/mnt/s2-test`, phải điều chỉnh cấu hình mount của Node Exporter hoặc chọn filesystem thử nghiệm mà exporter có thể quan sát được.
+
+### 6.3. Ground truth
+
+Ground truth là trạng thái dung lượng filesystem thực tế trên máy chủ.
+
+Bằng chứng cần thu thập:
+
+- Kết quả `df -h /mnt/s2-test`.
+- Mức sử dụng filesystem vượt 85%.
+- Metric Node Exporter phản ánh đúng dung lượng đã sử dụng.
+- Thời điểm bắt đầu gây lỗi.
+
+### 6.4. Kết quả kỳ vọng
+
+- Node Exporter thu thập được thông tin dung lượng filesystem.
+- Prometheus nhận được metric và đánh giá điều kiện cảnh báo.
+- Nếu rule `HostDiskAlmostFull` được cấu hình ngưỡng 85% với `for: 2m`, cảnh báo chuyển sang FIRING khi điều kiện được duy trì đủ thời gian.
+- Grafana hiển thị mức sử dụng filesystem tăng.
+- Alertmanager nhận được cảnh báo nếu cấu hình rule và kết nối hoạt động đúng.
+
+![Hình 6.1. Filesystem /mnt/s2-test đạt mức sử dụng 100% và giảm còn 1% sau khi giải phóng dung lượng.](images/s02-01.jpg)
+
+*Hình 6.1. Kết quả kiểm thử S2 trên Host-01: filesystem /mnt/s2-test đạt mức sử dụng 100% khi bắt đầu kiểm thử và giảm còn 1% sau khi giải phóng dung lượng.*
+
+![Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING.](images/s02-02.jpg)
+
+*Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING khi filesystem /mnt/s2-test đạt mức sử dụng 100%.*
+
+### 6.5. Cách đo
+
+Ghi nhận:
+
+- Thời điểm filesystem vượt ngưỡng 85%.
+- Thời điểm Prometheus chuyển alert sang FIRING.
+- Thời điểm Alertmanager nhận cảnh báo.
+- Thời điểm filesystem được khôi phục.
+
+Tính MTTD và độ trễ cảnh báo theo quy ước tại mục 2.
+
+### 6.6. Khôi phục
+
+Xóa file dữ liệu thử nghiệm:
+
+```bash
+sudo rm -f /mnt/s2-test/fill.dat
+```
+
+Unmount filesystem:
+
+```bash
+sudo umount /mnt/s2-test
+```
+
+Giải phóng thiết bị loop:
+
+```bash
+sudo losetup -d /dev/loop0
+```
+
+Xóa file đĩa thử nghiệm:
+
+```bash
+sudo rm -f /tmp/s2-disk.img
+```
+
+![Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử.](images/s02-03.jpg)
+
+*Hình 6.3. Thực hiện tháo filesystem, giải phóng thiết bị loop và xóa tệp kiểm thử*
+
+Kiểm tra lại:
+
+```bash
+df -h
+```
+
+Kết quả mong muốn: dung lượng filesystem trở về trạng thái bình thường và cảnh báo chuyển sang RESOLVED.
+
+![Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE.](images/s02-04.jpg)
+
+*Hình 6.4. Prometheus ghi nhận cảnh báo HostDiskAlmostFull trở về INACTIVE*
+
+## 7. Kịch bản S6 – Lỗi dây chuyền
+
+### 7.1. Mục tiêu
+
+Kiểm tra ảnh hưởng của sự cố tại một thành phần backend đến các thành phần phụ thuộc trong hệ thống.
+
+Trong kịch bản này, `demo-db` (PostgreSQL) trên Host-02 là thành phần được chủ động gây lỗi.
+
+Luồng phụ thuộc cần kiểm tra:
+
+`demo-web → demo-app → demo-db`
+
+### 7.2. Cách gây lỗi
+
+**Bước 1:** Trên Host-02, kiểm tra trạng thái các service:
+
+```bash
+docker compose ps
+```
+
+Xác định đúng tên service PostgreSQL trong file Compose. Ví dụ dưới đây sử dụng tên `demo-db`.
+
+**Bước 2:** Trên Host-02, dừng database:
+
+```bash
+docker compose stop demo-db
+```
+
+![Hình 7.1. Container n47-demo-db đã dừng trên Host-02.](images/s06-01.jpg)
+
+*Hình 7.1. Container n47-demo-db đã dừng trên Host-02*
+
+**Bước 3:** Trên Host-01, kiểm tra endpoint của ứng dụng:
+
+```bash
+curl -i http://localhost/
+```
+
+Kiểm tra endpoint health hoặc API của `demo-app` theo đường dẫn thực tế trong cấu hình ứng dụng.
+
+**Bước 4:** Kiểm tra log:
+
+```bash
+docker compose logs --tail=100 demo-app
+```
+
+Nếu `demo-web` cũng được triển khai bằng Docker Compose trên Host-01, kiểm tra thêm:
+
+```bash
+docker compose logs --tail=100 demo-web
+```
+
+### 7.3. Ground truth
+
+Ground truth gồm:
+
+- Container PostgreSQL đã dừng.
+- Kết nối từ `demo-app` đến `demo-db` thất bại.
+- Log `demo-app` ghi nhận lỗi kết nối database.
+- Endpoint ứng dụng phản ánh trạng thái database không hoạt động.
+
+Có thể dùng kết quả HTTP 503 và nội dung JSON trạng thái degraded nếu ứng dụng đã được lập trình theo hành vi này. Không mặc định rằng mọi endpoint đều phải trả về 503; cần đối chiếu với thiết kế thực tế.
+
+### 7.4. Kết quả kỳ vọng
+
+- Node Exporter/cAdvisor phản ánh trạng thái tài nguyên và container theo cấu hình hiện có.
+- Blackbox Exporter phát hiện endpoint không truy cập được nếu endpoint thực sự ngừng phản hồi.
+- Prometheus phát hiện các điều kiện alert đã được khai báo.
+
+![Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING.](images/s06-02.jpg)
+
+*Hình 7.2. Prometheus ghi nhận EndpointDown ở trạng thái PENDING*
+
+![Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING.](images/s06-03.jpg)
+
+*Hình 7.3. Prometheus ghi nhận EndpointDown ở trạng thái FIRING*
+
+![Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE.](images/s06-04.jpg)
+
+*Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE*
+
+Alertmanager nhận được cảnh báo nếu cấu hình kết nối hoạt động đúng.
+
+Người kiểm thử xác định được mối quan hệ giữa lỗi database và biểu hiện bất thường ở tầng ứng dụng.
+
+**Điểm cần đánh giá:** Hệ thống có phát hiện được lỗi gốc tại database hay chỉ phát hiện các biểu hiện ở tầng ứng dụng?
+
+### 7.5. Cách đo
+
+Ghi nhận:
+
+- `t0`: Thời điểm dừng `demo-db`.
+- `t1`: Thời điểm xác nhận database không còn hoạt động.
+- `t2`: Thời điểm ứng dụng xuất hiện lỗi.
+- `t3`: Thời điểm Prometheus phát hiện cảnh báo.
+- `t4`: Thời điểm database được khởi động lại.
+- `t5`: Thời điểm ứng dụng hoạt động bình thường trở lại.
+
+Đánh giá thêm:
+
+- Có phát hiện được lỗi database không?
+- Có phát hiện được ảnh hưởng đến `demo-app` và `demo-web` không?
+- Có cảnh báo trùng lặp không?
+- Hệ thống có phân biệt được nguyên nhân gốc và triệu chứng không?
+
+### 7.6. Khôi phục
+
+Trên Host-02, sử dụng lệnh thực tế đã chạy để khởi động lại database:
+
+```bash
+docker start n47-demo-db
+```
+
+![Hình 7.5. Khởi động lại container n47-demo-db trên Host-02.](images/s06-05.jpg)
+
+*Hình 7.5. Khởi động lại container n47-demo-db trên Host-02*
+
+ Khởi động lại container `n47-demo-db` trên Host-02 và ghi nhận thời điểm kết thúc kịch bản S6 (`t_clear`).
+
+Kiểm tra:
+
+```bash
+docker compose ps
+```
+
+Trên Host-01, kiểm tra lại endpoint và log ứng dụng.
+
+![Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục.](images/s06-06.jpg)
+
+*Hình 7.6. Prometheus ghi nhận các cảnh báo trở về INACTIVE sau khi khôi phục*
+
+Kết quả mong muốn:
+
+- PostgreSQL hoạt động trở lại.
+- `demo-app` kết nối được database.
+- `demo-web` hoạt động bình thường.
+- Các cảnh báo chuyển sang RESOLVED khi điều kiện cảnh báo không còn tồn tại.
+
+## 8. Kịch bản S8 – Lỗi monitoring stack
+
+### 8.1. Mục tiêu
+
+Kiểm tra khả năng nhận biết sự cố xảy ra trong chính hệ thống giám sát.
+
+Đây là kịch bản quan trọng vì khi Prometheus hoặc Alertmanager gặp lỗi, hệ thống có thể mất khả năng thu thập metric hoặc gửi cảnh báo.
+
+Cần sử dụng một cơ chế kiểm tra độc lập từ Host-02 để quan sát Host-01. Không dùng chính Prometheus trên Host-01 làm bằng chứng duy nhất khi Prometheus bị dừng.
+
+### 8.2. Cách gây lỗi
+
+Thử nghiệm theo hai tình huống riêng biệt.
+
+**Tình huống A: Prometheus dừng hoạt động**
+
+**Bước 1:** Trên Host-01, xác định tên service:
+
+```bash
+docker compose ps --services
+```
+
+**Bước 2:** Dừng Prometheus:
+
+```bash
+docker compose stop prometheus
+```
+
+Thay `prometheus` bằng tên service thực tế nếu khác.
+
+**Bước 3:** Trên Host-02, kiểm tra khả năng truy cập Prometheus bằng IP của Host-01:
+
+```bash
+curl --max-time 5 -i http://IP_HOST_01:9090/-/ready
+```
+
+Thay `IP_HOST_01` bằng địa chỉ thực tế.
+
+**Tình huống B: Alertmanager dừng hoạt động**
+
+Khởi động lại Prometheus trước, sau đó trên Host-01 chạy:
+
+```bash
+docker compose stop alertmanager
+```
+
+Từ Host-02 kiểm tra:
+
+```bash
+curl --max-time 5 -i http://IP_HOST_01:9093/-/ready
+```
+
+Không dừng đồng thời cả Prometheus và Alertmanager trong lần thử đầu tiên, vì sẽ khó xác định thành phần nào gây ra kết quả quan sát.
+
+### 8.3. Ground truth
+
+**Đối với Prometheus:**
+
+- Container Prometheus ở trạng thái stopped.
+- Endpoint cổng 9090 không phản hồi hoặc không trả về trạng thái ready.
+
+**Đối với Alertmanager:**
+
+- Container Alertmanager ở trạng thái stopped.
+- Endpoint cổng 9093 không phản hồi hoặc không trả về trạng thái ready.
+
+Bằng chứng gồm kết quả `docker compose ps`, log container và kết quả kiểm tra từ Host-02.
+
+### 8.4. Kết quả kỳ vọng
+
+**Khi Prometheus dừng:**
+
+- Cơ chế kiểm tra độc lập từ Host-02 phát hiện endpoint Prometheus không truy cập được.
+- Grafana có thể không hiển thị được dữ liệu mới.
+- Không kỳ vọng Prometheus tự phát cảnh báo về việc chính nó đã dừng.
+
+**Khi Alertmanager dừng:**
+
+- Cơ chế kiểm tra độc lập phát hiện endpoint Alertmanager không truy cập được.
+- Prometheus có thể vẫn thu thập metric và đánh giá rule.
+- Việc chuyển tiếp cảnh báo đến Alertmanager không hoạt động trong thời gian Alertmanager dừng.
+
+**Lưu ý:** Nếu chưa xây dựng watchdog độc lập hoặc chưa kết nối watchdog với backend, chỉ được kết luận rằng đã phát hiện endpoint không truy cập được; không được tuyên bố hệ thống đã tự động cảnh báo thành công.
+
+### 8.5. Cách đo
+
+Ghi nhận:
+
+- `t0`: Thời điểm dừng thành phần monitoring.
+- `t1`: Thời điểm xác nhận endpoint không truy cập được.
+- `t2`: Thời điểm watchdog độc lập phát hiện lỗi.
+- `t3`: Thời điểm backend nhận cảnh báo nếu đã tích hợp.
+- `t4`: Thời điểm thành phần monitoring được khởi động lại.
+- `t5`: Thời điểm endpoint hoạt động trở lại.
+
+Đánh giá thêm:
+
+- Có phát hiện được lỗi monitoring không?
+- Có phân biệt được lỗi Prometheus và Alertmanager không?
+- Khi Alertmanager dừng, cảnh báo có được lưu hoặc gửi lại sau khi khôi phục không? Chỉ kết luận khi đã kiểm thử thực tế.
+
+### 8.6. Khôi phục
+
+Trên Host-01, khởi động lại service tương ứng:
+
+```bash
+docker compose up -d prometheus
+```
+
+Hoặc:
+
+```bash
+docker compose up -d alertmanager
+```
+
+Kiểm tra:
+
+```bash
+docker compose ps
+```
+
+Từ Host-02 kiểm tra lại endpoint:
+
+```bash
+curl --max-time 5 -i http://IP_HOST_01:9090/-/ready
+```
+
+Hoặc:
+
+```bash
+curl --max-time 5 -i http://IP_HOST_01:9093/-/ready
+```
+
+Kết quả mong muốn: các service hoạt động trở lại và endpoint trả về trạng thái sẵn sàng.
+
+## 9. Kịch bản S9 – Host chết (không cần chạy)
+
+### 9.1. Mục tiêu
+
+Kiểm tra khả năng phát hiện sự cố mất kết nối hoàn toàn của một máy chủ.
+
+Trong thử nghiệm này, Host-01 được chọn làm máy chủ mục tiêu vì đang chạy monitoring stack và các thành phần ứng dụng.
+
+Host-02 đóng vai trò máy quan sát độc lập.
+
+### 9.2. Cách gây lỗi
+
+Điều kiện trước khi thử nghiệm:
+
+- Đã xác định IP của Host-01 và Host-02.
+- Có quyền truy cập console của máy ảo thông qua hypervisor hoặc nền tảng quản lý VM.
+- Đã xác nhận Host-02 có thể kiểm tra kết nối đến Host-01.
+
+**Bước 1:** Trên Host-02, mở terminal và bắt đầu kiểm tra kết nối:
+
+```bash
+ping IP_HOST_01
+```
+
+Có thể kiểm tra thêm cổng dịch vụ:
+
+```bash
+curl --max-time 3 -I http://IP_HOST_01:3000
+```
+
+**Bước 2:** Trên Host-01, thực hiện tắt máy có chủ đích:
+
+```bash
+sudo poweroff
+```
+
+**Bước 3:** Tiếp tục quan sát từ Host-02.
+
+Ghi nhận thời điểm Host-01 mất kết nối.
+
+Không thực hiện kịch bản này nếu chưa có quyền truy cập console để khởi động lại VM.
+
+### 9.3. Ground truth
+
+Ground truth gồm:
+
+- Host-01 đã thực sự tắt hoặc không còn hoạt động.
+- Host-02 không thể kết nối đến IP Host-01.
+- Các endpoint dịch vụ trên Host-01 không truy cập được.
+- Có bằng chứng trạng thái VM từ hypervisor hoặc nền tảng quản lý máy ảo.
+
+Không nên chỉ dựa vào ping thất bại để kết luận host chết, vì ICMP có thể bị firewall chặn hoặc mạng có thể gặp sự cố riêng.
+
+### 9.4. Kết quả kỳ vọng
+
+- Host-02 phát hiện Host-01 mất kết nối.
+- Các endpoint monitoring và ứng dụng trên Host-01 không truy cập được.
+- Cơ chế giám sát độc lập ghi nhận sự cố.
+- Nếu watchdog đã tích hợp với backend, backend nhận được sự kiện host unavailable.
+
+Không kỳ vọng Prometheus đặt trên Host-01 tự phát cảnh báo khi chính Host-01 bị tắt.
+
+### 9.5. Cách đo
+
+Ghi nhận:
+
+- `t0`: Thời điểm thực hiện lệnh tắt máy.
+- `t1`: Thời điểm xác nhận VM đã tắt.
+- `t2`: Thời điểm Host-02 phát hiện mất kết nối.
+- `t3`: Thời điểm backend nhận cảnh báo nếu đã tích hợp.
+- `t4`: Thời điểm Host-01 khởi động lại.
+- `t5`: Thời điểm Host-01 có thể truy cập trở lại.
+
+Tính thời gian phát hiện từ nguồn giám sát độc lập. Nếu chưa có watchdog hoặc backend thì chỉ báo cáo thời gian mất kết nối được quan sát, không ghi nhận đó là MTTD của hệ thống cảnh báo.
+
+### 9.6. Khôi phục
+
+Sử dụng giao diện quản lý máy ảo để bật lại Host-01.
+
+Sau khi máy khởi động:
+
+**Bước 1:** Kiểm tra kết nối từ Host-02:
+
+```bash
+ping IP_HOST_01
+```
+
+**Bước 2:** Kiểm tra các endpoint:
+
+```bash
+curl -I http://IP_HOST_01:3000
+curl -I http://IP_HOST_01:9090
+```
+
+**Bước 3:** Trên Host-01, kiểm tra các service:
+
+```bash
+docker compose ps
+```
+
+Nếu các container chưa tự khởi động, chạy:
+
+```bash
+docker compose up -d
+```
+
+**Bước 4:** Kiểm tra Grafana, Prometheus, Alertmanager và ứng dụng.
+
+Kết quả mong muốn: Host-01 hoạt động trở lại, các service sẵn sàng và hệ thống giám sát tiếp tục thu thập dữ liệu.
+
+## 10. Bảng tổng hợp kết quả kỳ vọng
+
+| Kịch bản | Thành phần gây lỗi | Bằng chứng Ground truth | Kết quả cần đạt |
+|---|---|---|---|
+| S2 | Filesystem thử nghiệm | `df -h`, Node Exporter metrics | Phát hiện disk vượt ngưỡng |
+| S6 | `demo-db` | Trạng thái container, log DB và ứng dụng | Phát hiện lỗi gốc và ảnh hưởng dây chuyền |
+| S8 | Prometheus hoặc Alertmanager | Trạng thái container, kiểm tra endpoint từ Host-02 | Phát hiện monitoring service không hoạt động |
+| S9 | Host-01 | Trạng thái VM, kết nối từ Host-02 | Phát hiện host mất kết nối |
