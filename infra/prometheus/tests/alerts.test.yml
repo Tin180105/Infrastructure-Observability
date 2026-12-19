@@ -23,7 +23,8 @@ tests:
               tier: infrastructure
             exp_annotations:
               summary: "CPU cao trên host-01"
-              description: "CPU sử dụng 90.0% (ngưỡng nháp 80%) trong hơn 2 phút."
+              description: "CPU sử dụng 90.0% (ngưỡng 80%) trong hơn 2 phút."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostHighCpu.md"
 
   # 2. HostHighCpu: spike ngắn < 2m không được firing (S4)
   - interval: 15s
@@ -54,7 +55,8 @@ tests:
               host: host-01
             exp_annotations:
               summary: "RAM cao trên host-01"
-              description: "RAM sử dụng 90.0% (ngưỡng nháp 85%)."
+              description: "RAM sử dụng 90.0% (ngưỡng 85%) trong hơn 2 phút."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostHighMemory.md"
 
   # 4. HostDiskAlmostFull: > 85% cho ext4, bỏ qua tmpfs
   - interval: 15s
@@ -78,7 +80,8 @@ tests:
               fstype: ext4
             exp_annotations:
               summary: "Đĩa gần đầy: /"
-              description: "Dung lượng dùng 90.0% (ngưỡng nháp 85%)."
+              description: "Dung lượng dùng 90.0% (ngưỡng 85%)."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/HostDiskAlmostFull.md"
 
   # 5. ExporterDown: up == 0 trong 1m
   - interval: 15s
@@ -96,6 +99,7 @@ tests:
             exp_annotations:
               summary: "Mất kết nối metric: node"
               description: "Target node-exporter:9100 của job node không scrape được."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/ExporterDown.md"
 
   # 6. EndpointDown: probe_success == 0 trong 30s (S3)
   - interval: 15s
@@ -113,3 +117,4 @@ tests:
             exp_annotations:
               summary: "Endpoint không phản hồi: http://demo-app:8000/health"
               description: "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây."
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md"
