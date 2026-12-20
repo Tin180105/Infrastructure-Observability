@@ -2,7 +2,8 @@
 set -euo pipefail
 
 SERVICE_NAME="demo-app"
-WAIT_SECONDS=45
+WAIT_SECONDS=75
+
 LOG_DIR="logs"
 LOG_FILE="${LOG_DIR}/s3_service_down_$(date +%Y%m%d_%H%M%S).log"
 
