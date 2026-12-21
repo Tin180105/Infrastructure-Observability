@@ -1,5 +1,0 @@
-n47-backend  | INFO:     172.18.0.7:42810 - "POST /webhook/alertmanager HTTP/1.1" 200 OK
-n47-backend  | INFO:     172.18.0.7:35106 - "POST /webhook/alertmanager HTTP/1.1" 200 OK
-n47-backend  | INFO:     172.18.0.7:35112 - "POST /webhook/alertmanager HTTP/1.1" 200 OK
-n47-backend  | INFO:     172.18.0.7:39004 - "POST /webhook/alertmanager HTTP/1.1" 200 OK
-n47-backend  | INFO:     172.18.0.7:39016 - "POST /webhook/alertmanager HTTP/1.1" 200 OK
