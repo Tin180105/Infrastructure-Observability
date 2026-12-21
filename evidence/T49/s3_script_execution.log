@@ -1,1 +1,13 @@
+[2026-12-21 20:34:22 +0700] === BẮT ĐẦU KỊCH BẢN S3: SERVICE DOWN (demo-app) ===
+[2026-12-21 20:34:22 +0700] [1/4] Ghi mốc bắt đầu sự cố (Epoch: 1797860062)
+[2026-12-21 20:34:22 +0700] [2/4] Đang dừng dịch vụ: demo-app...
+ Container n47-demo-app Stopping 
+ Container n47-demo-app Stopped 
+[2026-12-21 20:34:26 +0700] -> Đã dừng demo-app thành công.
+[2026-12-21 20:34:26 +0700] [3/4] Đang chờ 75s để hệ thống phát hiện lỗi, kích hoạt Alert và gọi Webhook...
+[2026-12-21 20:35:41 +0700] [4/4] Đang khôi phục dịch vụ: demo-app...
+ Container n47-demo-app Starting 
+ Container n47-demo-app Started 
+[2026-12-21 20:35:42 +0700] -> Đã khởi động lại demo-app. Tổng thời gian gián đoạn: 80s.
+[2026-12-21 20:35:42 +0700] === KẾT THÚC KỊCH BẢN S3 (Log lưu tại: logs/s3_service_down_20261221_203422.log) ===
 
