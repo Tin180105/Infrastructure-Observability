@@ -126,8 +126,10 @@ services:
     restart: unless-stopped
     environment:
       DB_PATH: /data/lab.db
+      TOPOLOGY_PATH: /config/topology.yml
     volumes:
       - backend-data:/data
+      - ./infra/topology.yml:/config/topology.yml:ro
     ports:
       - "127.0.0.1:8001:8000"
 

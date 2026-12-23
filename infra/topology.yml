@@ -1,0 +1,25 @@
+# T56: topology của lab cho bộ tương quan cảnh báo (thiết kế T35, phụ lục A).
+# Tên host/service phải khớp nhãn trong infra/prometheus/prometheus.yml
+# (backend/tests/test_correlation.py kiểm việc này).
+#
+# depends_on: service cần service khác để hoạt động.
+#   demo-web -> demo-app: /health của nginx chuyển tiếp /health của api
+#   demo-app -> demo-db : /health trả 503 khi không nối được db
+
+hosts:
+  monitoring-01: {zone: zone-a, rack: rack-01, vm: vm1, monitoring: true}
+  host-01:       {zone: zone-a, rack: rack-02, vm: vm1}
+  host-02:       {zone: zone-a, rack: rack-03, vm: vm2}
+
+services:
+  demo-web: {host: host-01, tier: web,         depends_on: [demo-app]}
+  demo-app: {host: host-01, tier: application, depends_on: [demo-db]}
+  demo-db:  {host: host-02, tier: database,    depends_on: []}
+  # Exporter và stack giám sát: chỉ để kiểm nhãn, không nằm trong chuỗi phụ thuộc.
+  node-exporter: {hosts: [host-01, host-02], tier: infrastructure}
+  cadvisor:      {hosts: [host-01, host-02], tier: container}
+  prometheus:    {host: monitoring-01, tier: monitoring}
+  alertmanager:  {host: monitoring-01, tier: monitoring}
+  grafana:       {host: monitoring-01, tier: monitoring}
+  blackbox:      {host: monitoring-01, tier: monitoring}
+  backend:       {host: monitoring-01, tier: monitoring}
