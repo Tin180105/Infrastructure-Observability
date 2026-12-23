@@ -221,6 +221,13 @@ def episodes(path: str, limit: int = 50) -> list[dict]:
     return [{**dict(r), "labels": json.loads(r["labels"])} for r in rows]
 
 
+def all_alerts(path: str) -> list[dict]:
+    """Toàn bộ bảng alerts theo thứ tự id, đầu vào của bộ tương quan (T56)."""
+    with connect(path) as conn:
+        rows = conn.execute("SELECT * FROM alerts ORDER BY id").fetchall()
+    return [{**dict(r), "labels": json.loads(r["labels"])} for r in rows]
+
+
 def list_alerts(path: str, status: str | None = None, limit: int = 50) -> list[dict]:
     """Các đợt cảnh báo, mới nhất trước."""
     with connect(path) as conn:
