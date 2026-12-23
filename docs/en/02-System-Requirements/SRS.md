@@ -605,7 +605,7 @@ Acceptance Criteria: Filtering by rack/host returns the exact matching targets.
 
 #### 3.1.4. Data Flow Diagram (DFD)
 
-![3.1.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.1.4-dfd.png)
+![3.1.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.1.4-dfd.png)
 
 #### 3.1.5. Data Flow Description
 
@@ -859,7 +859,7 @@ Acceptance Criteria: Graph matches declared data without inferring edges.
 
 #### 3.2.4. Data Flow Diagram (DFD)
 
-![3.2.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.2.4-dfd.png)
+![3.2.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Data Flow Description
 
@@ -1221,7 +1221,7 @@ Acceptance Criteria: S4 does not fire if spike is shorter than `for`; sustained 
 
 #### 3.3.4. Data Flow Diagram (DFD)
 
-![3.3.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.3.4-dfd.png)
+![3.3.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.3.4-dfd.png)
 
 #### 3.3.5. Data Flow Description
 
@@ -1702,7 +1702,7 @@ Acceptance Criteria: An anomaly generates a traceable alert; integration Task to
 
 #### 3.4.4. Data Flow Diagram (DFD)
 
-![3.4.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.4.4-dfd.png)
+![3.4.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.4.4-dfd.png)
 
 #### 3.4.5. Data Flow Description
 
@@ -1960,7 +1960,7 @@ Acceptance Criteria: Another person can reproduce measurements from the evidence
 
 #### 3.5.4. Data Flow Diagram (DFD)
 
-![3.5.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.5.4-dfd.png)
+![3.5.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.5.4-dfd.png)
 
 #### 3.5.5. Data Flow Description
 
@@ -2252,7 +2252,7 @@ Acceptance Criteria: Test message reaches target channel without leaking token.
 
 #### 3.6.4. Data Flow Diagram (DFD)
 
-![3.6.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.6.4-dfd.png)
+![3.6.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.6.4-dfd.png)
 
 #### 3.6.5. Data Flow Description
 

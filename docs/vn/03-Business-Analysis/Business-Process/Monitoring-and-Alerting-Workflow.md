@@ -19,7 +19,7 @@ Giao tiếp người dùng: Grafana, cấu hình YAML/CLI được cấp quyền
 
 #### 3.1.4. Luồng dữ liệu (DFD)
 
-![3.1.4-dfd](./dfd/3.1.4-dfd.png)
+![3.1.4-dfd](./DFD/3.1.4-dfd.png)
 
 #### 3.1.5. Mô tả luồng dữ liệu
 
@@ -52,7 +52,7 @@ Luồng thành công: Exporter / probe → Prometheus TSDB → Grafana. Luồng 
 
 #### 3.2.4. Luồng dữ liệu (DFD)
 
-![3.2.4-dfd](./dfd/3.2.4-dfd.png)
+![3.2.4-dfd](./DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Mô tả luồng dữ liệu
 
@@ -79,7 +79,7 @@ Luồng thành công: Grafana → Prometheus / nguồn Incident → Panel. Luồ
 
 #### 3.3.4. Luồng dữ liệu (DFD)
 
-![3.3.4-dfd](./dfd/3.3.4-dfd.png)
+![3.3.4-dfd](./DFD/3.3.4-dfd.png)
 
 #### 3.3.5. Mô tả luồng dữ liệu
 
@@ -109,7 +109,7 @@ Luồng thành công: Prometheus → Alertmanager → Webhook → Backend → SQ
 
 #### 3.4.4. Luồng dữ liệu (DFD)
 
-![3.4.4-dfd](./dfd/3.4.4-dfd.png)
+![3.4.4-dfd](./DFD/3.4.4-dfd.png)
 
 #### 3.4.5. Mô tả luồng dữ liệu
 
@@ -142,7 +142,7 @@ Luồng thành công: Alert + graph + metric → Python → SQLite → kết qu�
 
 #### 3.5.4. Luồng dữ liệu (DFD)
 
-![3.5.4-dfd](./dfd/3.5.4-dfd.png)
+![3.5.4-dfd](./DFD/3.5.4-dfd.png)
 
 #### 3.5.5. Mô tả luồng dữ liệu
 
@@ -169,7 +169,7 @@ Luồng thành công: Fault script → Lab → IMS → Experiment store → KPI.
 
 #### 3.6.4. Luồng dữ liệu (DFD)
 
-![3.6.4-dfd](./dfd/3.6.4-dfd.png)
+![3.6.4-dfd](./DFD/3.6.4-dfd.png)
 
 #### 3.6.5. Mô tả luồng dữ liệu
 

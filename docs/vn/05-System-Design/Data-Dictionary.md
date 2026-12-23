@@ -447,3 +447,35 @@ Các luồng, trường dữ liệu và quy tắc BRL trong mục 3 là đặc t
 | chat_id | string | Kênh nhận |
 | alert | object | Cảnh báo |
 | send_status | enum | Kết quả gửi |
+
+## Bảng webhook_events – Lịch sử tiếp nhận webhook
+
+Mỗi lần Alertmanager gửi webhook được lưu thành một bản ghi. `id` là khóa chính.
+
+| Cột | Kiểu dữ liệu SQLite | Ràng buộc | Mô tả |
+| --- | --- | --- | --- |
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Mã sự kiện webhook |
+| received_at | TEXT | NOT NULL | Thời điểm nhận webhook, UTC ISO 8601 |
+| status | TEXT | NOT NULL | Trạng thái chung của nhóm cảnh báo: firing hoặc resolved |
+| receiver | TEXT | NULL | Tên receiver của Alertmanager |
+| group_key | TEXT | NULL | Khóa nhóm cảnh báo |
+| alert_count | INTEGER | NOT NULL | Số lượng cảnh báo trong payload |
+| payload | TEXT | NOT NULL | Nội dung JSON gốc nhận từ Alertmanager |
+
+## Bảng webhook_alerts – Chi tiết cảnh báo trong webhook
+
+Mỗi cảnh báo trong một webhook được lưu thành một bản ghi. `event_id` liên kết cảnh báo với sự kiện webhook tương ứng.
+
+| Cột | Kiểu dữ liệu SQLite | Ràng buộc | Mô tả |
+| --- | --- | --- | --- |
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Mã bản ghi cảnh báo |
+| event_id | INTEGER | NOT NULL, FOREIGN KEY | Tham chiếu `webhook_events.id`, xóa sự kiện thì xóa các cảnh báo liên quan |
+| received_at | TEXT | NOT NULL | Thời điểm nhận webhook, sao chép từ `webhook_events` |
+| fingerprint | TEXT | NOT NULL | Định danh duy nhất của cảnh báo |
+| alertname | TEXT | NULL | Tên cảnh báo |
+| status | TEXT | NOT NULL | Trạng thái riêng của cảnh báo: firing hoặc resolved |
+| starts_at | TEXT | NOT NULL | Thời điểm bắt đầu cảnh báo theo Alertmanager |
+| ends_at | TEXT | NULL | Thời điểm kết thúc cảnh báo |
+| labels | TEXT | NOT NULL | Các nhãn cảnh báo được lưu dưới dạng JSON |
+
+**Chỉ mục:** `ix_webhook_alerts_episode` trên các cột `(fingerprint, starts_at, status, received_at)` để hỗ trợ truy vấn và đối chiếu các lần xuất hiện của cảnh báo.

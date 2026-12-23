@@ -287,7 +287,7 @@ Acceptance Criteria: Graph matches declared data without inferring edges.
 
 #### 3.2.4. Data Flow Diagram (DFD)
 
-![3.2.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.2.4-dfd.png)
+![3.2.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Data Flow Description
 

@@ -605,7 +605,7 @@ Tiêu chí nghiệm thu: Lọc rack/host trả đúng đối tượng.
 
 #### 3.1.4. Luồng dữ liệu (DFD)
 
-![3.1.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.1.4-dfd.png)
+![3.1.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.1.4-dfd.png)
 
 #### 3.1.5. Mô tả luồng dữ liệu
 
@@ -859,7 +859,7 @@ Tiêu chí nghiệm thu: Đồ thị khớp dữ liệu khai báo; không tự s
 
 #### 3.2.4. Luồng dữ liệu (DFD)
 
-![3.2.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.2.4-dfd.png)
+![3.2.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Mô tả luồng dữ liệu
 
@@ -1221,7 +1221,7 @@ Tiêu chí nghiệm thu: S4 không firing nếu spike ngắn hơn for; lỗi ké
 
 #### 3.3.4. Luồng dữ liệu (DFD)
 
-![3.3.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.3.4-dfd.png)
+![3.3.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.3.4-dfd.png)
 
 #### 3.3.5. Mô tả luồng dữ liệu
 
@@ -1702,7 +1702,7 @@ Tiêu chí nghiệm thu: Một bất thường tạo cảnh báo truy vết đư
 
 #### 3.4.4. Luồng dữ liệu (DFD)
 
-![3.4.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.4.4-dfd.png)
+![3.4.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.4.4-dfd.png)
 
 #### 3.4.5. Mô tả luồng dữ liệu
 
@@ -1960,7 +1960,7 @@ Tiêu chí nghiệm thu: Người khác tái lập được phép đo từ bằn
 
 #### 3.5.4. Luồng dữ liệu (DFD)
 
-![3.5.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.5.4-dfd.png)
+![3.5.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.5.4-dfd.png)
 
 #### 3.5.5. Mô tả luồng dữ liệu
 
@@ -2252,7 +2252,7 @@ Tiêu chí nghiệm thu: Thông báo thử đến đúng kênh; không lộ toke
 
 #### 3.6.4. Luồng dữ liệu (DFD)
 
-![3.6.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.6.4-dfd.png)
+![3.6.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.6.4-dfd.png)
 
 #### 3.6.5. Mô tả luồng dữ liệu
 

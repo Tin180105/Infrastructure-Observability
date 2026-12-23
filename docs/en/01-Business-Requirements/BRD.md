@@ -4,7 +4,7 @@
 **N4.7 – BUILDING A SERVER, CLOUD, AND DATA CENTER MONITORING SYSTEM**
 
 - **System Name:** Infrastructure Monitoring System (IMS)
-- **Version:** v1.0 | **Status:** Draft | **Project Duration:** 18 weeks
+- **Version:** v1.0 | **Status:** Frozen | **Project Duration:** 18 weeks
 - *Approval of scope, KPIs, and specific thresholds: pending confirmation from lecturer/mentor.*
 
 ---

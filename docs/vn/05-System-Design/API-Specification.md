@@ -34,3 +34,130 @@ Luồng thành công: Fault script → Lab → IMS → Experiment store → KPI.
 
 ### 3.6.6. Xử lý luồng sự kiện tương tác
 Luồng thành công: Nguồn được phép → module mở rộng → kết quả. Luồng ngoại lệ: dữ liệu không hợp lệ hoặc nguồn không khả dụng phải ghi lỗi có ngữ cảnh; không tạo kết quả thành công giả. Với cập nhật cấu hình/lưu dữ liệu, giữ bản hợp lệ trước đó hoặc rollback khi thất bại. Với tiến trình định kỳ, lần chạy tiếp theo theo lịch cấu hình; chính sách retry cần chốt.
+
+# 4. ĐẶC TẢ API BACKEND THỰC TẾ
+
+Backend sử dụng FastAPI, phiên bản API hiện tại `0.3.0`. Các endpoint dưới đây được đối chiếu với `backend/app/main.py`.
+
+## 4.1. Kiểm tra trạng thái backend
+
+- **Method:** `GET`
+- **Path:** `/health`
+- **Mục đích:** Kiểm tra trạng thái backend và kết nối SQLite.
+- **Thành công – HTTP 200:**
+
+```json
+{
+  "status": "ok",
+  "db": "up",
+  "schema_version": 2
+}
+```
+
+- **Lỗi – HTTP 503:** SQLite không hoạt động.
+
+```json
+{
+  "status": "degraded",
+  "db": "down"
+}
+```
+
+## 4.2. Tiếp nhận webhook từ Alertmanager
+
+- **Method:** `POST`
+- **Path:** `/webhook/alertmanager`
+- **Mục đích:** Tiếp nhận payload cảnh báo firing/resolved từ Alertmanager và lưu sự kiện vào SQLite.
+- **Request:** JSON theo cấu trúc `WebhookPayload`.
+- **Thời điểm nhận:** Backend ghi nhận `received_at` trước khi xử lý payload; đây là mốc `t_notify`.
+
+**Thành công – HTTP 200:**
+
+```json
+{
+  "event_id": 1,
+  "alerts": 2,
+  "received_at": "2026-12-24T00:00:00Z"
+}
+```
+
+**Lỗi:**
+- HTTP 422: Payload JSON không hợp lệ hoặc không đúng schema.
+- HTTP 503: Lỗi SQLite khi lưu webhook.
+
+## 4.3. Truy vấn các đợt cảnh báo
+
+- **Method:** `GET`
+- **Path:** `/webhook/episodes`
+- **Mục đích:** Trả về danh sách các đợt cảnh báo, phục vụ thống kê thời gian phát hiện và thông báo.
+- **Query parameter:** `limit`, mặc định 50, giới hạn từ 1 đến 1000.
+- **Dữ liệu thời gian:** `startsAt` tương ứng `t_firing`; `received_at` tương ứng `t_notify`; `t_resolved` là thời điểm cảnh báo được giải quyết.
+
+Ví dụ:
+
+```http
+GET /webhook/episodes?limit=50
+```
+
+## 4.4. Truy vấn cảnh báo
+
+- **Method:** `GET`
+- **Path:** `/alerts`
+- **Mục đích:** Lấy danh sách cảnh báo đã lưu, kèm nhãn topology.
+- **Query parameter:**
+  - `status`: tùy chọn, nhận `firing` hoặc `resolved`.
+  - `limit`: mặc định 50, giới hạn từ 1 đến 1000.
+
+Ví dụ:
+
+```http
+GET /alerts?status=firing&limit=50
+```
+
+## 4.5. Truy vấn topology
+
+- **Method:** `GET`
+- **Path:** `/topology`
+- **Mục đích:** Lấy danh sách host và service từ file topology.
+- **Thành công:** HTTP 200, trả về hai trường `hosts` và `services`.
+- **Lỗi:** HTTP 503 nếu file topology không đọc được, YAML không hợp lệ hoặc topology vi phạm quy tắc.
+
+## 4.6. Truy vấn danh sách incident
+
+- **Method:** `GET`
+- **Path:** `/incidents`
+- **Mục đích:** Gom nhóm cảnh báo thành incident, xác định nguyên nhân gốc và phạm vi ảnh hưởng.
+- **Query parameter:**
+  - `state`: tùy chọn, nhận `open` hoặc `resolved`.
+  - `limit`: mặc định 50, giới hạn từ 1 đến 1000.
+
+Ví dụ:
+
+```http
+GET /incidents?state=open&limit=50
+```
+
+- **Lỗi:** HTTP 503 nếu topology không hợp lệ hoặc không đọc được.
+
+## 4.7. Truy vấn chi tiết incident
+
+- **Method:** `GET`
+- **Path:** `/incidents/{incident_id}`
+- **Mục đích:** Lấy chi tiết một incident theo ID.
+- **Path parameter:** `incident_id` là số nguyên.
+- **Thành công:** HTTP 200, trả về thông tin incident.
+- **Lỗi:** HTTP 404 nếu không tồn tại incident tương ứng; HTTP 503 nếu topology gặp lỗi.
+
+## 4.8. Bảng tổng hợp endpoint
+
+| Method | Endpoint | Chức năng |
+|---|---|---|
+| GET | `/health` | Kiểm tra backend và SQLite |
+| POST | `/webhook/alertmanager` | Nhận webhook từ Alertmanager |
+| GET | `/webhook/episodes` | Truy vấn các đợt cảnh báo |
+| GET | `/alerts` | Truy vấn cảnh báo |
+| GET | `/topology` | Truy vấn topology |
+| GET | `/incidents` | Truy vấn danh sách incident |
+| GET | `/incidents/{incident_id}` | Truy vấn chi tiết incident |
+
+**Lưu ý:** Đây là các endpoint được khai báo trong backend hiện tại. Request/response chi tiết của từng danh sách cần đối chiếu thêm với các hàm trong `backend/app/db.py` và `backend/app/webhook.py`; ví dụ JSON ở trên chỉ minh họa cấu trúc, không thay thế dữ liệu trả về thực tế.

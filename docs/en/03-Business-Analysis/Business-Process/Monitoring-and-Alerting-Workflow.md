@@ -19,7 +19,7 @@ User interfaces: Grafana, authorized YAML/CLI configurations, and experiment rep
 
 #### 3.1.4. Data Flow Diagram (DFD)
 
-![3.1.4-dfd](./dfd/3.1.4-dfd.png)
+![3.1.4-dfd](./DFD/3.1.4-dfd.png)
 
 #### 3.1.5. Data Flow Description
 
@@ -52,7 +52,7 @@ Success flow: Exporter / probe → Prometheus TSDB → Grafana. Exception flow: 
 
 #### 3.2.4. Data Flow Diagram (DFD)
 
-![3.2.4-dfd](./dfd/3.2.4-dfd.png)
+![3.2.4-dfd](./DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Data Flow Description
 
@@ -79,7 +79,7 @@ Success flow: Grafana → Prometheus / Incident source → Panel. Exception flow
 
 #### 3.3.4. Data Flow Diagram (DFD)
 
-![3.3.4-dfd](./dfd/3.3.4-dfd.png)
+![3.3.4-dfd](./DFD/3.3.4-dfd.png)
 
 #### 3.3.5. Data Flow Description
 
@@ -109,7 +109,7 @@ Success flow: Prometheus → Alertmanager → Webhook → Backend → SQLite. Ex
 
 #### 3.4.4. Data Flow Diagram (DFD)
 
-![3.4.4-dfd](./dfd/3.4.4-dfd.png)
+![3.4.4-dfd](./DFD/3.4.4-dfd.png)
 
 #### 3.4.5. Data Flow Description
 
@@ -142,7 +142,7 @@ Success flow: Alert + graph + metric → Python → SQLite → results; Watchdog
 
 #### 3.5.4. Data Flow Diagram (DFD)
 
-![3.5.4-dfd](./dfd/3.5.4-dfd.png)
+![3.5.4-dfd](./DFD/3.5.4-dfd.png)
 
 #### 3.5.5. Data Flow Description
 
@@ -169,7 +169,7 @@ Success flow: Fault script → Lab → IMS → Experiment store → KPI. Excepti
 
 #### 3.6.4. Data Flow Diagram (DFD)
 
-![3.6.4-dfd](./dfd/3.6.4-dfd.png)
+![3.6.4-dfd](./DFD/3.6.4-dfd.png)
 
 #### 3.6.5. Data Flow Description
 
