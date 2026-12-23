@@ -20,7 +20,7 @@ def names(dog):
 def test_silence_reports_down_once_then_up_again():
     dog = Watchdog(timeout=150, now=0)
     dog.receive(payload(), now=10)
-    dog.check(now=160)                      
+    dog.check(now=160)
     assert dog.state == "up"
     dog.check(now=161)
     dog.check(now=166)                       # không báo lặp
