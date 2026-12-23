@@ -118,3 +118,92 @@ tests:
               summary: "Endpoint không phản hồi: http://demo-app:8000/health"
               description: "Blackbox không truy cập được http://demo-app:8000/health trong hơn 30 giây."
               runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md"
+
+
+  # 7. Watchdog: luôn firing, kể cả khi không có metric nào (T57)
+  - interval: 15s
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels:
+              severity: none
+              scope: stack
+            exp_annotations:
+              summary: "Tín hiệu sống của stack giám sát (luôn firing, không phải lỗi)"
+
+  # 8. PrometheusTargetMissing: chỉ báo job biến mất (node), job còn up == 0 thì không
+  - interval: 15s
+    input_series:
+      - {series: 'up{job="prometheus"}', values: '1+0x20'}
+      - {series: 'up{job="alertmanager"}', values: '0+0x20'}
+      - {series: 'up{job="grafana"}', values: '1+0x20'}
+      - {series: 'up{job="blackbox"}', values: '1+0x20'}
+      - {series: 'up{job="cadvisor"}', values: '1+0x20'}
+      - {series: 'up{job="blackbox-http"}', values: '1+0x20'}
+      - {series: 'up{job="blackbox-tcp"}', values: '1+0x20'}
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PrometheusTargetMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: PrometheusTargetMissing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              scope: stack
+              job: node
+            exp_annotations:
+              summary: "Prometheus không còn target nào của job node"
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
+
+  # 9. PrometheusNotificationErrors: bộ đếm lỗi tăng thì báo
+  - interval: 15s
+    input_series:
+      - {series: 'prometheus_notifications_errors_total{service="prometheus"}', values: '0+1x20'}
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PrometheusNotificationErrors
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              scope: stack
+              service: prometheus
+            exp_annotations:
+              summary: "Prometheus không gửi được cảnh báo tới Alertmanager"
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
+
+  # 10. AlertmanagerNotificationsFailed: webhook lỗi thì báo, email không lỗi thì không
+  - interval: 15s
+    input_series:
+      - {series: 'alertmanager_notifications_failed_total{service="alertmanager",integration="webhook",reason="other"}', values: '0+1x20'}
+      - {series: 'alertmanager_notifications_failed_total{service="alertmanager",integration="email",reason="other"}', values: '0+0x20'}
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: AlertmanagerNotificationsFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              scope: stack
+              service: alertmanager
+              integration: webhook
+            exp_annotations:
+              summary: "Alertmanager gửi thông báo thất bại qua webhook"
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
+
+  # 11. StackConfigReloadFailed: chỉ báo thành phần nạp cấu hình lỗi
+  - interval: 15s
+    input_series:
+      - {series: 'prometheus_config_last_reload_successful{service="prometheus"}', values: '1+0x20'}
+      - {series: 'alertmanager_config_last_reload_successful{service="alertmanager"}', values: '0+0x20'}
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: StackConfigReloadFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scope: stack
+              service: alertmanager
+            exp_annotations:
+              summary: "alertmanager nạp cấu hình mới thất bại, đang chạy cấu hình cũ"
+              runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"

@@ -36,7 +36,7 @@ scrape_configs:
     static_configs:
       - targets: ["grafana:3000"]
         labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: grafana, tier: monitoring}
-
+    
   # Metric của chính Blackbox Exporter (kết quả probe nằm ở 2 job blackbox-* bên dưới)
   - job_name: blackbox
     static_configs:
@@ -104,6 +104,8 @@ scrape_configs:
         labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: demo-app, tier: application}
       - targets: ["http://grafana:3000/api/health"]
         labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: grafana, tier: monitoring}
+      - targets: ["http://backend:8000/health"]
+        labels: {env: lab, zone: zone-a, rack: rack-01, host: monitoring-01, service: backend, tier: monitoring}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

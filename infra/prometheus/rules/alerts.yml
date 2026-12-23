@@ -57,3 +57,57 @@ groups:
           summary: "Endpoint không phản hồi: {{ $labels.instance }}"
           description: "Blackbox không truy cập được {{ $labels.instance }} trong hơn 30 giây."
           runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md"
+
+  - name: stack
+    rules:
+      # Luôn firing. VM2 không còn nhận được nghĩa là đường cảnh báo đã hỏng.
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+          scope: stack
+        annotations:
+          summary: "Tín hiệu sống của stack giám sát (luôn firing, không phải lỗi)"
+
+      # Khác ExporterDown: target biến mất hẳn khỏi cấu hình nên không còn cả up == 0.
+      - alert: PrometheusTargetMissing
+        expr: |
+          absent(up{job="prometheus"}) or absent(up{job="alertmanager"}) or absent(up{job="grafana"})
+          or absent(up{job="blackbox"}) or absent(up{job="node"}) or absent(up{job="cadvisor"})
+          or absent(up{job="blackbox-http"}) or absent(up{job="blackbox-tcp"})
+        for: 2m
+        labels:
+          severity: critical
+          scope: stack
+        annotations:
+          summary: "Prometheus không còn target nào của job {{ $labels.job }}"
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
+
+      - alert: PrometheusNotificationErrors
+        expr: increase(prometheus_notifications_errors_total[2m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          scope: stack
+        annotations:
+          summary: "Prometheus không gửi được cảnh báo tới Alertmanager"
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
+
+      - alert: AlertmanagerNotificationsFailed
+        expr: sum by (env, zone, rack, host, service, tier, integration) (increase(alertmanager_notifications_failed_total[5m])) > 0
+        labels:
+          severity: critical
+          scope: stack
+        annotations:
+          summary: "Alertmanager gửi thông báo thất bại qua {{ $labels.integration }}"
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
+
+      - alert: StackConfigReloadFailed
+        expr: prometheus_config_last_reload_successful == 0 or alertmanager_config_last_reload_successful == 0
+        for: 1m
+        labels:
+          severity: warning
+          scope: stack
+        annotations:
+          summary: "{{ $labels.service }} nạp cấu hình mới thất bại, đang chạy cấu hình cũ"
+          runbook_url: "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/MonitoringStack.md"
