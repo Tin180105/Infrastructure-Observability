@@ -143,7 +143,8 @@ def connect(path: str) -> Iterator[sqlite3.Connection]:
 def init_db(path: str) -> None:
     """Tạo thư mục, file và bảng nếu chưa có. Chạy lại nhiều lần vẫn an toàn.
 
-    Db cũ ở phiên bản 1 (T28) chỉ cần thêm bảng, nên cập nhật số phiên bản là đủ.
+    Nâng phiên bản chỉ thêm bảng. Sau đó dựng lại alerts từ webhook_alerts,
+    nên webhook đã nhận trước T55 cũng có mặt trong alerts.
     """
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as conn:
@@ -153,6 +154,11 @@ def init_db(path: str) -> None:
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (str(SCHEMA_VERSION),),
         )
+        keys = conn.execute(
+            "SELECT fingerprint, starts_at FROM webhook_alerts "
+            "GROUP BY fingerprint, starts_at ORDER BY MIN(id)"
+        ).fetchall()
+        sync_alerts(conn, [tuple(k) for k in keys])
 
 
 
@@ -206,10 +212,22 @@ def save_webhook(path: str, received_at: str, raw_body: str, payload: Any) -> in
                 for a in payload.alerts
             ],
         )
+        sync_alerts(conn, [(a.fingerprint, a.startsAt) for a in payload.alerts])
     return event_id
 
 
 def episodes(path: str, limit: int = 50) -> list[dict]:
     with connect(path) as conn:
         rows = conn.execute(EPISODES_SQL, (limit,)).fetchall()
+    return [{**dict(r), "labels": json.loads(r["labels"])} for r in rows]
+
+
+def list_alerts(path: str, status: str | None = None, limit: int = 50) -> list[dict]:
+    """Các đợt cảnh báo, mới nhất trước."""
+    with connect(path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM alerts WHERE (:status IS NULL OR status = :status) "
+            "ORDER BY starts_at DESC, id DESC LIMIT :limit",
+            {"status": status, "limit": limit},
+        ).fetchall()
     return [{**dict(r), "labels": json.loads(r["labels"])} for r in rows]
