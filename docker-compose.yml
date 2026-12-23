@@ -71,7 +71,7 @@ services:
       - --storage.path=/alertmanager
     volumes:
       - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-        - alertmanager-data:/alertmanager
+      - alertmanager-data:/alertmanager
     extra_hosts:
       - "host-02:${DEMO_DB_HOST}"
     ports:
