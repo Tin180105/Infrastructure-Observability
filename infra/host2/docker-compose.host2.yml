@@ -51,5 +51,20 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+
+    
+  # T57: nhận tín hiệu Watchdog từ Alertmanager ở VM1, mất tín hiệu thì báo STACK_DOWN.
+  watchdog:
+    image: python:3.12-slim
+    container_name: n47-watchdog
+    command: python -u /app/receiver.py
+    user: nobody
+    environment:
+      WATCHDOG_TIMEOUT: "150"
+    volumes:
+      - ./watchdog:/app:ro
+    ports:
+      - "9099:9099"
+    restart: unless-stopped
 volumes:
   demo-db-data:
