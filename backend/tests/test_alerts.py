@@ -65,7 +65,6 @@ def test_restart_rebuilds_alerts_from_old_data(client):
     send(client, FIRING)
     expected = db.list_alerts(client.db_path)
     with db.connect(client.db_path) as conn:
-        conn.execute("DROP TABLE alerts")               
+        conn.execute("DROP TABLE alerts")
     db.init_db(client.db_path)
     assert db.list_alerts(client.db_path) == expected
-    
