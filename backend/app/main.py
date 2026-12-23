@@ -1,6 +1,7 @@
 """Backend N4.7: tương quan cảnh báo và chạy thí nghiệm. Không có giao diện web."""
 import sqlite3
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
@@ -56,6 +57,13 @@ def create_app(db_path: str | None = None) -> FastAPI:
         """Mỗi đợt cảnh báo một dòng: t_firing (startsAt), t_notify, t_resolved."""
         return db.episodes(path, limit)
 
+    @app.get("/alerts")
+    def alerts(
+        status: Literal["firing", "resolved"] | None = None,
+        limit: int = Query(50, ge=1, le=1000),
+    ):
+        """Mỗi đợt cảnh báo một dòng, kèm nhãn topology (T55)."""
+        return db.list_alerts(path, status, limit)
     return app
 
 

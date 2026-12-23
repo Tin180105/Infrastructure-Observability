@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -46,6 +46,68 @@ CREATE TABLE IF NOT EXISTS webhook_alerts (
 
 CREATE INDEX IF NOT EXISTS ix_webhook_alerts_episode
     ON webhook_alerts (fingerprint, starts_at, status, received_at);
+
+
+
+CREATE TABLE IF NOT EXISTS alerts (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    fingerprint      TEXT NOT NULL,
+    starts_at        TEXT NOT NULL,      -- t_firing
+    alertname        TEXT,
+    severity         TEXT,
+    status           TEXT NOT NULL CHECK (status IN ('firing', 'resolved')),
+    env              TEXT,               -- 6 nhãn topology, thiếu thì NULL
+    zone             TEXT,
+    rack             TEXT,
+    host             TEXT,
+    service          TEXT,
+    tier             TEXT,
+    instance         TEXT,
+    ends_at          TEXT,               -- NULL khi còn firing
+    t_notify         TEXT,               -- lần đầu nhận firing
+    t_resolved       TEXT,               -- lần đầu nhận resolved sau bản firing cuối
+    last_received_at TEXT NOT NULL,
+    labels           TEXT NOT NULL,      -- JSON, đủ mọi nhãn
+    UNIQUE (fingerprint, starts_at)
+);
+
+CREATE INDEX IF NOT EXISTS ix_alerts_status ON alerts (status, starts_at);
+"""
+
+
+# Dựng một dòng alerts từ mọi bản ghi webhook_alerts của một đợt.
+SYNC_ALERT_SQL = """
+INSERT INTO alerts (
+    fingerprint, starts_at, alertname, severity, status,
+    env, zone, rack, host, service, tier, instance,
+    ends_at, t_notify, t_resolved, last_received_at, labels
+)
+SELECT w.fingerprint, w.starts_at, w.alertname, json_extract(w.labels, '$.severity'), w.status,
+       json_extract(w.labels, '$.env'),  json_extract(w.labels, '$.zone'),
+       json_extract(w.labels, '$.rack'), json_extract(w.labels, '$.host'),
+       json_extract(w.labels, '$.service'), json_extract(w.labels, '$.tier'),
+       json_extract(w.labels, '$.instance'),
+       CASE WHEN w.status = 'resolved' THEN w.ends_at END,
+       e.t_notify,
+       (SELECT MIN(r.received_at) FROM webhook_alerts r
+         WHERE r.fingerprint = w.fingerprint AND r.starts_at = w.starts_at
+           AND r.status = 'resolved' AND r.id > COALESCE(e.last_firing_id, 0)),
+       w.received_at, w.labels
+FROM (
+    SELECT MAX(id) AS last_id,
+           MAX(CASE WHEN status = 'firing' THEN id END)          AS last_firing_id,
+           MIN(CASE WHEN status = 'firing' THEN received_at END) AS t_notify
+    FROM webhook_alerts
+    WHERE fingerprint = ? AND starts_at = ?
+) e
+JOIN webhook_alerts w ON w.id = e.last_id
+WHERE true  -- bắt buộc, nếu bỏ thì SQLite hiểu nhầm ON CONFLICT là điều kiện JOIN
+ON CONFLICT (fingerprint, starts_at) DO UPDATE SET
+    status           = excluded.status,
+    ends_at          = excluded.ends_at,
+    t_notify         = excluded.t_notify,
+    t_resolved       = excluded.t_resolved,
+    last_received_at = excluded.last_received_at
 """
 
 # Mỗi đợt cảnh báo (fingerprint + startsAt) một dòng.
@@ -81,7 +143,8 @@ def connect(path: str) -> Iterator[sqlite3.Connection]:
 def init_db(path: str) -> None:
     """Tạo thư mục, file và bảng nếu chưa có. Chạy lại nhiều lần vẫn an toàn.
 
-    Db cũ ở phiên bản 1 (T28) chỉ cần thêm bảng, nên cập nhật số phiên bản là đủ.
+    Nâng phiên bản chỉ thêm bảng. Sau đó dựng lại alerts từ webhook_alerts,
+    nên webhook đã nhận trước T55 cũng có mặt trong alerts.
     """
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as conn:
@@ -91,6 +154,16 @@ def init_db(path: str) -> None:
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (str(SCHEMA_VERSION),),
         )
+        keys = conn.execute(
+            "SELECT fingerprint, starts_at FROM webhook_alerts "
+            "GROUP BY fingerprint, starts_at ORDER BY MIN(id)"
+        ).fetchall()
+        sync_alerts(conn, [tuple(k) for k in keys])
+
+
+def sync_alerts(conn: sqlite3.Connection, keys) -> None:
+    """Dựng hoặc cập nhật alerts cho các đợt (fingerprint, starts_at)."""
+    conn.executemany(SYNC_ALERT_SQL, keys)
 
 
 def schema_version(path: str) -> int:
@@ -138,10 +211,22 @@ def save_webhook(path: str, received_at: str, raw_body: str, payload: Any) -> in
                 for a in payload.alerts
             ],
         )
+        sync_alerts(conn, [(a.fingerprint, a.startsAt) for a in payload.alerts])
     return event_id
 
 
 def episodes(path: str, limit: int = 50) -> list[dict]:
     with connect(path) as conn:
         rows = conn.execute(EPISODES_SQL, (limit,)).fetchall()
+    return [{**dict(r), "labels": json.loads(r["labels"])} for r in rows]
+
+
+def list_alerts(path: str, status: str | None = None, limit: int = 50) -> list[dict]:
+    """Các đợt cảnh báo, mới nhất trước."""
+    with connect(path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM alerts WHERE (:status IS NULL OR status = :status) "
+            "ORDER BY starts_at DESC, id DESC LIMIT :limit",
+            {"status": status, "limit": limit},
+        ).fetchall()
     return [{**dict(r), "labels": json.loads(r["labels"])} for r in rows]
