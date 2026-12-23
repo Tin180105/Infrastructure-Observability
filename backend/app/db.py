@@ -161,7 +161,6 @@ def init_db(path: str) -> None:
         sync_alerts(conn, [tuple(k) for k in keys])
 
 
-
 def sync_alerts(conn: sqlite3.Connection, keys) -> None:
     """Dựng hoặc cập nhật alerts cho các đợt (fingerprint, starts_at)."""
     conn.executemany(SYNC_ALERT_SQL, keys)
