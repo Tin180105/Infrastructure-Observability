@@ -1,62 +1,54 @@
-
 #!/usr/bin/env bash
+# S3 - Service down: dừng demo-app, chờ cảnh báo EndpointDown, rồi khôi phục.
+# Chạy trên VM1: ./scenarios/s3_service_down.sh
 set -Eeuo pipefail
 
 SERVICE_NAME="demo-app"
 WAIT_SECONDS=75
 
-LOG_DIR="logs"
-LOG_FILE="${LOG_DIR}/s3_service_down_$(date +%Y%m%d_%H%M%S).log"
+# Luôn chạy từ gốc repo để docker compose và logs/ đúng chỗ
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+RUN_ID="s3-$(date -u +%Y%m%dT%H%M%SZ)"
+LOG_DIR="logs"
+LOG_FILE="${LOG_DIR}/${RUN_ID}.log"
 mkdir -p "$LOG_DIR"
 
+# Mốc đo theo T38: UTC, ISO 8601, mili giây
+now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
+
 log() {
-  echo "[$(date '+%Y-%m-%d %H:%M:%S %z')] $1" | tee -a "$LOG_FILE"
+  echo "[$(now)] run_id=$RUN_ID $1" | tee -a "$LOG_FILE"
 }
 
-# Đảm bảo khôi phục dịch vụ khi script gặp lỗi hoặc bị ngắt
+STOP_REQUESTED=false
+
+# Đường khôi phục duy nhất: chạy khi xong, khi lỗi hoặc khi bị ngắt
 restore_service() {
-  local EXIT_CODE=$?
+  local exit_code=$?
 
-  if [[ "${SERVICE_STOPPED:-false}" == "true" ]]; then
-    log "[RECOVERY] Đang khôi phục dịch vụ $SERVICE_NAME..."
-
-    if docker compose start "$SERVICE_NAME" >> "$LOG_FILE" 2>&1; then
-      log "[RECOVERY] Đã khôi phục $SERVICE_NAME thành công."
+  if [[ "$STOP_REQUESTED" == "true" ]]; then
+    log "t_clear=$(now)"
+    if docker compose start "$SERVICE_NAME" >>"$LOG_FILE" 2>&1; then
+      log "Đã khởi động lại $SERVICE_NAME"
     else
-      log "[ERROR] Không thể tự động khôi phục $SERVICE_NAME."
-      EXIT_CODE=1
+      log "[ERROR] Chưa khởi động lại được, chạy tay: docker compose start $SERVICE_NAME"
+      exit_code=1
     fi
   fi
 
-  exit "$EXIT_CODE"
+  log "Kết thúc S3, mã thoát $exit_code (log: $LOG_FILE)"
+  exit "$exit_code"
 }
 
 trap restore_service EXIT
 
-log "=== BẮT ĐẦU KỊCH BẢN S3: SERVICE DOWN ($SERVICE_NAME) ==="
+log "Bắt đầu S3: dừng $SERVICE_NAME"
 
-# 1. Ghi mốc bắt đầu
-START_TS=$(date +%s)
-log "[1/4] Ghi mốc bắt đầu sự cố (Epoch: $START_TS)"
+# Đặt cờ TRƯỚC khi stop, để stop bị ngắt giữa chừng vẫn được khôi phục
+STOP_REQUESTED=true
+log "t_inject=$(now)"
+docker compose stop "$SERVICE_NAME" >>"$LOG_FILE" 2>&1
 
-# 2. Dừng dịch vụ demo-app
-log "[2/4] Đang dừng dịch vụ: $SERVICE_NAME..."
-docker compose stop "$SERVICE_NAME" >> "$LOG_FILE" 2>&1
-SERVICE_STOPPED=true
-log "-> Đã dừng $SERVICE_NAME thành công."
-
-# 3. Chờ hệ thống phát hiện lỗi và gửi Webhook
-log "[3/4] Đang chờ ${WAIT_SECONDS}s để hệ thống phát hiện lỗi, kích hoạt Alert và gọi Webhook..."
+log "Đã dừng, chờ ${WAIT_SECONDS}s để cảnh báo firing và webhook được gửi"
 sleep "$WAIT_SECONDS"
-
-# 4. Khôi phục dịch vụ demo-app
-log "[4/4] Đang khôi phục dịch vụ: $SERVICE_NAME..."
-docker compose start "$SERVICE_NAME" >> "$LOG_FILE" 2>&1
-SERVICE_STOPPED=false
-
-END_TS=$(date +%s)
-DURATION=$((END_TS - START_TS))
-
-log "-> Đã khởi động lại $SERVICE_NAME. Tổng thời gian gián đoạn: ${DURATION}s."
-log "=== KẾT THÚC KỊCH BẢN S3 (Log lưu tại: $LOG_FILE) ==="
