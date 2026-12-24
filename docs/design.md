@@ -124,20 +124,23 @@ Các cấu hình provisioning datasource và dashboard nằm tại:
 
 IMS Backend sử dụng SQLite. Đường dẫn cơ sở dữ liệu trong cấu hình Docker Compose là `/data/lab.db`, được lưu trên volume `backend-data`.
 
-Các bảng phục vụ tiếp nhận webhook gồm:
+Các bảng đang có trong `backend/app/db.py` (`schema_version` = 3):
+
+- `meta`: lưu phiên bản schema.
 
 - `webhook_events`: lưu thông tin mỗi lần Alertmanager gửi webhook.
 - `webhook_alerts`: lưu các cảnh báo thuộc từng webhook event.
+- `alerts`: mỗi đợt cảnh báo `(fingerprint, starts_at)` một bản ghi, kèm nhãn topology và các mốc `t_notify`, `t_resolved`; dựng từ `webhook_alerts`.
 
-Quan hệ giữa hai bảng:
+Quan hệ giữa các bảng:
 
 ```text
-webhook_events (1) ------ (N) webhook_alerts
+webhook_events (1) ------ (N) webhook_alerts (N) - - - (1) alerts
 ```
 
-Bảng `webhook_alerts` liên kết với `webhook_events` thông qua `event_id`.
+Bảng `webhook_alerts` liên kết với `webhook_events` thông qua `event_id`. Bảng `alerts` ghép với `webhook_alerts` theo `(fingerprint, starts_at)`, không có khóa ngoại.
 
-Các bảng và trường dữ liệu khác được mô tả trong Data Dictionary và ERD.
+Incident không lưu trong SQLite: backend tính lại từ bảng `alerts` và `infra/topology.yml` mỗi lần gọi `GET /incidents`. Các bảng `incidents`, `dependencies`, `experiments`, `anomaly_events` trong ERD là thiết kế dự kiến, chưa có trong mã nguồn.
 
 ### 4.2. Sơ đồ ERD
 

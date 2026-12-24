@@ -50,7 +50,7 @@ The backend uses FastAPI. The current API version is `0.3.0`. The endpoints belo
 {
   "status": "ok",
   "db": "up",
-  "schema_version": 2
+  "schema_version": 3
 }
 ```
 

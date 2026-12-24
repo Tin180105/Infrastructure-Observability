@@ -28,7 +28,7 @@ Thiết kế bao gồm:
 
 Chưa triển khai:
 - Debounce – chống chập chờn của cảnh báo.
-- Xác định thời điểm gửi thông báo.
+- Xác định thời điểm gửi thông báo (cửa sổ chờ `W`, giá trị nháp 60 giây, chưa đo).
 
 Hai nội dung này được chuyển sang T80 theo phạm vi triển khai hiện tại.
 
@@ -226,3 +226,19 @@ Lưu ý: S3 sử dụng dữ liệu thực đã ghi nhận. S6 và S9 là tình 
 - Một exporter mất kết nối đơn lẻ không đủ để kết luận host chết.
 - Debounce và thời điểm gửi thông báo chưa được triển khai, chuyển sang T80.
 - Có thể mở rộng bằng cách bổ sung dữ liệu kiểm thử thực tế và đánh giá độ chính xác của kết quả tương quan.
+
+## 14. So sánh với `inhibit` + `group_by` của Alertmanager
+
+Mục này phục vụ RQ2 trong [T38](./T38-research-questions.md). Đường cơ sở `inhibit` làm ở T78, số đo làm ở T80; bảng dưới là so sánh thiết kế, **chưa phải kết quả đo**.
+
+| Tiêu chí | `inhibit` + `group_by` | Bộ tương quan |
+|---|---|---|
+| Nguồn quan hệ | Viết tay từng cặp matcher trong `alertmanager.yml` | Một file topology, suy ra bằng R1 và R2 |
+| Phụ thuộc xuyên host | Không dùng được `equal: [host]`, phải viết cặp riêng | R1 theo đồ thị phụ thuộc |
+| Quan hệ bắc cầu web → app → db | Liệt kê từng cặp | Tự tính |
+| Nguyên nhân gốc đến sau triệu chứng | Dự kiến không thu hồi được thông báo đã gửi, cần kiểm ở T78/T80 | Tính lại nguyên nhân gốc khi có cảnh báo mới |
+| Cảnh báo bị ẩn | Backend không nhận được nên không đếm được | Giữ lại trong `explained` |
+| Nguyên nhân gốc, phạm vi ảnh hưởng | Không có | Có |
+| Chi phí | Có sẵn, không viết code | Thêm code; topology sai thì kết quả sai |
+
+Kỳ vọng: với S6, `inhibit` viết kỹ có thể giảm số cảnh báo gần bằng bộ tương quan. Khác biệt dự kiến nằm ở S9 và ở thông tin nguyên nhân gốc, phạm vi ảnh hưởng.

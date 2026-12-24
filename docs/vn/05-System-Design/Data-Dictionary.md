@@ -479,3 +479,29 @@ Mỗi cảnh báo trong một webhook được lưu thành một bản ghi. `eve
 | labels | TEXT | NOT NULL | Các nhãn cảnh báo được lưu dưới dạng JSON |
 
 **Chỉ mục:** `ix_webhook_alerts_episode` trên các cột `(fingerprint, starts_at, status, received_at)` để hỗ trợ truy vấn và đối chiếu các lần xuất hiện của cảnh báo.
+
+## Bảng alerts – Các đợt cảnh báo (T55)
+
+Mỗi đợt cảnh báo, xác định bằng cặp `(fingerprint, starts_at)`, là một bản ghi. Bảng được dựng từ `webhook_alerts` mỗi khi nhận webhook và dựng lại khi backend khởi động. Đây là đầu vào của `GET /alerts` và bộ tương quan `GET /incidents`.
+
+| Cột | Kiểu dữ liệu SQLite | Ràng buộc | Mô tả |
+| --- | --- | --- | --- |
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Mã đợt cảnh báo |
+| fingerprint | TEXT | NOT NULL | Định danh cảnh báo của Alertmanager |
+| starts_at | TEXT | NOT NULL | Thời điểm bắt đầu theo Alertmanager, dùng làm `t_firing` |
+| alertname | TEXT | NULL | Tên luật cảnh báo |
+| severity | TEXT | NULL | Mức độ, lấy từ nhãn `severity` |
+| status | TEXT | NOT NULL, CHECK firing/resolved | Trạng thái mới nhất của đợt |
+| env, zone, rack, host, service, tier | TEXT | NULL | Sáu nhãn topology (sáu cột riêng); thiếu nhãn thì NULL |
+| instance | TEXT | NULL | Nhãn `instance` của target |
+| ends_at | TEXT | NULL | Thời điểm kết thúc; NULL khi còn firing |
+| t_notify | TEXT | NULL | Lần đầu backend nhận bản firing |
+| t_resolved | TEXT | NULL | Lần đầu backend nhận bản resolved sau bản firing cuối |
+| last_received_at | TEXT | NOT NULL | Lần gần nhất nhận webhook của đợt |
+| labels | TEXT | NOT NULL | Toàn bộ nhãn, dạng JSON |
+
+**Ràng buộc:** `UNIQUE (fingerprint, starts_at)`.
+
+**Chỉ mục:** `ix_alerts_status` trên `(status, starts_at)`.
+
+**Lưu ý:** Incident được tính mỗi lần gọi API từ bảng `alerts` và `infra/topology.yml`, chưa có bảng `incidents` trong SQLite.

@@ -50,7 +50,7 @@ Backend sử dụng FastAPI, phiên bản API hiện tại `0.3.0`. Các endpoin
 {
   "status": "ok",
   "db": "up",
-  "schema_version": 2
+  "schema_version": 3
 }
 ```
 

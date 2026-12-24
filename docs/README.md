@@ -60,7 +60,6 @@ Tài liệu được phân bổ từ **BRD v1.0** (_22/11/2026_) và **SRS v1.0*
   - [Figma-Link.md](./vn/04-UI-UX/Figma-Link.md) — Giao tiếp người dùng, 6 ảnh luồng màn hình (`Wireframe/`) và đặc tả Dashboard từ SRS.
   - [Screen-Flow.png](./vn/04-UI-UX/Screen-Flow.png) — Luồng thao tác vận hành & nghiệm thu trên Grafana.
 - **[05-System-Design/](./vn/05-System-Design/)** ([EN](./en/05-System-Design/))
-- [Design Overview](./design.md) — Tài liệu thiết kế tổng quan toàn hệ thống.
   - [System-Architecture.png](./vn/05-System-Design/System-Architecture.png) — Sơ đồ kiến trúc Monitoring Stack, Backend Python & Independent Watchdog.
   - [ERD.png](./vn/05-System-Design/ERD.png) — Sơ đồ thực thể quan hệ logic cho SQLite Backend.
   - [Data-Dictionary.md](./vn/05-System-Design/Data-Dictionary.md) — Đặc tả dữ liệu và ánh xạ (`FC-01..52`).
@@ -78,6 +77,9 @@ Tài liệu được phân bổ từ **BRD v1.0** (_22/11/2026_) và **SRS v1.0*
 
 ## 3. Tài liệu kỹ thuật hiện có trong `docs/`
 
+- [design.md](./design.md) — Tài liệu thiết kế tổng quan (bản chính, trỏ sang `05-System-Design/`).
+- [T35-correlation-design.md](./T35-correlation-design.md) — Thiết kế tương quan cảnh báo.
+- [T38-research-questions.md](./T38-research-questions.md) — Câu hỏi nghiên cứu, mốc đo và chỉ số.
 - [alert-parameters.md](./alert-parameters.md) — Đối chiếu tham số ngưỡng ban đầu với baseline (T16).
 - [alert-rules.md](./alert-rules.md) — Chi tiết luật cảnh báo.
 - [cloud-dc-vs-server.md](./cloud-dc-vs-server.md) — So sánh & mô hình hóa Server, Cloud và Data Center.

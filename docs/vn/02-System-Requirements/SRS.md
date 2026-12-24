@@ -8,7 +8,7 @@ Infrastructure Monitoring System (IMS)
 
 Mã hiệu dự án: N4.7 – IMS  
 Mã hiệu tài liệu: SRS_N47_IMS_v1.0  
-Phiên bản: v1.0 – Draft  
+Phiên bản: v1.0 – Đóng băng để đánh giá chéo (T52), chưa được phê duyệt  
 Căn cứ: BRD_IMS_v1.0
 
 ## BẢNG GHI NHẬN THAY ĐỔI TÀI LIỆU
@@ -17,7 +17,7 @@ A* – Tạo mới; M – Sửa đổi; D – Xóa bỏ.
 
 | Ngày | Vị trí | Loại | Nguồn gốc | Bản cũ | Mô tả | Bản mới | Người sửa |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 02/12/2026 | Toàn bộ | A* | BRD v1.1 | — | Đặc tả ban đầu | v1.0 | Pham Tan Thong |
+| 02/12/2026 | Toàn bộ | A* | BRD v1.0 | — | Đặc tả ban đầu | v1.0 | Pham Tan Thong |
 | 03/12/2026 | Mục 3 | A* | SRS v1.0 | — | Đặc tả ban đầu | v1.0 | Pham Tan Thong |
 
 ## TRANG KÝ

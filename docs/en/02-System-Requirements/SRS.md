@@ -8,7 +8,7 @@ Infrastructure Monitoring System (IMS)
 
 Project Code: N4.7 – IMS
 Document ID: SRS_N47_IMS_v1.0
-Version: v1.0 – Draft
+Version: v1.0 – Frozen for peer review (T52), not yet approved
 Reference: BRD_IMS_v1.0
 
 ## DOCUMENT CHANGE LOG
@@ -17,7 +17,7 @@ A* – Created; M – Modified; D – Deleted.
 
 | Date | Location | Type | Source | Old Version | Description | New Version | Author |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 02/12/2026 | Entire document | A* | BRD v1.1 | — | Initial specification | v1.0 | Pham Tan Thong |
+| 02/12/2026 | Entire document | A* | BRD v1.0 | — | Initial specification | v1.0 | Pham Tan Thong |
 | 03/12/2026 | Section 3 | A* | SRS v1.0 | — | Initial specification | v1.0 | Pham Tan Thong |
 
 ## SIGN-OFF PAGE

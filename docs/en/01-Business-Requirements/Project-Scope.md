@@ -1,6 +1,6 @@
 # Project Scope & Objectives — IMS (N4.7)
 
-> Source: BRD v1.0 (22/11/2026) — Status: Draft, pending confirmation of scope, KPIs, and specific thresholds from Lecturer/Mentor.
+> Source: BRD v1.0 (22/11/2026) — Status: Frozen for peer review (T52), pending confirmation of scope, KPIs, and specific thresholds from Lecturer/Mentor.
 > Project duration: **18 weeks**.
 
 ## 1. Introduction & Background
