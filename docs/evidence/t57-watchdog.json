@@ -1,0 +1,72 @@
+{
+    "state": "up",
+    "seconds_since_last": 36.1,
+    "timeout": 150.0,
+    "events": [
+        {
+            "time": "2026-12-23T11:50:02.517Z",
+            "event": "START",
+            "detail": "timeout 150 giây"
+        },
+        {
+            "time": "2026-12-23T11:52:32.535Z",
+            "event": "STACK_DOWN",
+            "detail": "không nhận Watchdog trong 150 giây"
+        },
+        {
+            "time": "2026-12-23T12:00:16.792Z",
+            "event": "STACK_UP",
+            "detail": "nhận được Watchdog"
+        },
+        {
+            "time": "2026-12-23T12:09:16.806Z",
+            "event": "STACK_DOWN",
+            "detail": "Prometheus ngừng gửi Watchdog"
+        },
+        {
+            "time": "2026-12-23T12:11:16.788Z",
+            "event": "STACK_UP",
+            "detail": "nhận được Watchdog"
+        },
+        {
+            "time": "2026-12-23T12:15:47.702Z",
+            "event": "STACK_DOWN",
+            "detail": "không nhận Watchdog trong 151 giây"
+        },
+        {
+            "time": "2026-12-23T12:17:31.789Z",
+            "event": "STACK_UP",
+            "detail": "nhận được Watchdog"
+        },
+        {
+            "time": "2026-12-23T12:17:31.791Z",
+            "event": "ALERT",
+            "detail": "PrometheusNotificationErrors firing (prometheus)"
+        },
+        {
+            "time": "2026-12-23T12:18:31.792Z",
+            "event": "ALERT",
+            "detail": "PrometheusNotificationErrors resolved (prometheus)"
+        },
+        {
+            "time": "2026-12-23T12:20:18.740Z",
+            "event": "ALERT",
+            "detail": "EndpointDown firing (backend)"
+        },
+        {
+            "time": "2026-12-23T12:21:26.789Z",
+            "event": "ALERT",
+            "detail": "AlertmanagerNotificationsFailed firing (alertmanager)"
+        },
+        {
+            "time": "2026-12-23T12:21:48.765Z",
+            "event": "ALERT",
+            "detail": "EndpointDown resolved (backend)"
+        },
+        {
+            "time": "2026-12-23T12:26:56.797Z",
+            "event": "ALERT",
+            "detail": "AlertmanagerNotificationsFailed resolved (alertmanager)"
+        }
+    ]
+}
