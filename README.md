@@ -1,6 +1,6 @@
-# N4.7 - Lab giám sát máy chủ / container (bản khởi đầu)
+# N4.7 - Lab giám sát máy chủ / container
 
-Prometheus + Node Exporter + cAdvisor + Blackbox + Alertmanager + Grafana, chạy bằng Docker Compose.
+Prometheus + Node Exporter + cAdvisor + Blackbox + Alertmanager + Grafana, cùng backend gom cảnh báo thành sự cố và Watchdog trên VM2, chạy bằng Docker Compose.
 Chỉ dùng cho lab cục bộ; không dùng credential sản xuất, không kết nối hệ thống thật.
 
 **Mục lục:** [1. Chạy lab](#1-chạy-lab) · [2. Kiểm tra nhanh](#2-kiểm-tra-nhanh) · [3. Thử kịch bản](#3-thử-kịch-bản) · [demo-app](#demo-app-3-tầng-web--api--db) · [4. Ghi chú](#4-ghi-chú) · [5. Khảo sát dữ liệu public (T14)](#5-khảo-sát-dữ-liệu-public-t14)
@@ -8,6 +8,8 @@ Chỉ dùng cho lab cục bộ; không dùng credential sản xuất, không k�
 ## 1. Chạy lab
 
 Trước khi chạy: `cp .env.example .env`, rồi đặt `DEMO_DB_HOST` là IP tĩnh của VM2 (host-02) và `DEMO_DB_PASSWORD`. Dựng host-02 trước, xem mục "demo-app" bên dưới. Thiếu `DEMO_DB_HOST` thì mọi lệnh `docker compose` trên VM1 đều báo lỗi.
+
+**IP của VM2 phải giống nhau ở hai nơi:** `DEMO_DB_HOST` trong `.env` và 3 target trong `infra/prometheus/prometheus.yml`. Xem IP bằng `hostname -I` trên VM2. Nếu lệch, web vẫn chạy nhưng giám sát báo `demo-db` chết giả và kết luận sai nguyên nhân gốc. IP riêng của từng máy thì sửa tại chỗ, không commit.
 
 ### Một lệnh dựng/gỡ lab
 
@@ -21,26 +23,25 @@ Trước khi chạy: `cp .env.example .env`, rồi đặt `DEMO_DB_HOST` là IP 
 - Chạy cả hai máy từ VM1: đặt `VM2_SSH=user@<IP VM2>` (và `VM2_REPO_DIR` nếu repo trên VM2 không ở `~/Infrastructure-Observability`) trong `.env` của VM1, rồi `./scripts/up.sh all` hoặc `./scripts/down.sh all`. VM1 phải SSH được vào VM2 không cần mật khẩu.
 - Script tự dừng nếu chạy nhầm máy. `--help` để xem cách dùng.
 
-```bash
-docker compose pull          # kiểm tra các tag trong .env có tồn tại không
-docker compose up -d
-docker compose ps            # tất cả phải ở trạng thái running
-```
+Sau khi `git pull`, gỡ rồi dựng lại (`./scripts/down.sh`, `./scripts/up.sh`) để container nhận file cấu hình mới.
 
 | Dịch vụ | Địa chỉ | Ghi chú |
 |---|---|---|
-| Grafana | http://localhost:3000 | admin / admin-lab (xem .env). Dashboard nằm trong thư mục "N4.7" |
+| Trang demo | http://localhost:8081 | Trạng thái Web, API, Database; sự cố do backend kết luận; thử tải đọc/ghi |
+| Grafana | http://localhost:3000/d/n47-host-overview | admin / admin-lab (xem .env). Dashboard nằm trong thư mục "N4.7" |
 | Prometheus | http://localhost:9090 | Trang Status > Targets: các job phải UP. Trang Alerts: xem luật |
 | Alertmanager | http://localhost:9093 | Xem cảnh báo đang kích hoạt |
+| Backend | http://localhost:8001/incidents | Sự cố, nguyên nhân gốc, phạm vi ảnh hưởng. `/alerts`: từng cảnh báo |
 | cAdvisor | http://localhost:8080 | Metric theo container |
 
-Dừng lab: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v` (mất luôn dữ liệu Prometheus và Grafana, đừng chạy khi đang đo baseline).
+Không dùng `docker compose down -v` hoặc `./scripts/down.sh --volumes` nếu cần giữ dữ liệu: mất luôn dữ liệu Prometheus, Grafana và backend. Không gỡ lab khi đang đo baseline.
 
 ## 2. Kiểm tra nhanh
 
-1. Prometheus > Status > Targets: các job `prometheus`, `node`, `cadvisor`, `alertmanager`, `blackbox-http` đều UP.
+1. Prometheus > Status > Targets: tất cả đều UP. `curl -s 'localhost:9090/api/v1/query?query=probe_success==0'` ra `"result":[]`.
 2. Grafana > Dashboards > N4.7 > "Host và dịch vụ (tổng quan)": có số liệu sau khoảng 1 phút.
-3. Kiểm tra cú pháp luật cảnh báo:
+3. `curl -s 'localhost:8081/incidents?state=open'` ra `[]`. Alertmanager chỉ có `Watchdog`: cảnh báo này luôn bật để chứng minh đường cảnh báo còn sống.
+4. Kiểm tra cú pháp luật cảnh báo:
    `docker compose exec prometheus promtool check rules /etc/prometheus/rules/alerts.yml`
 
 ## 3. Thử kịch bản
@@ -54,15 +55,32 @@ docker compose exec ubuntu-target bash -c \
   "apt-get update && apt-get install -y stress-ng && stress-ng --cpu 0 --timeout 300s"
 ```
 
-**S3 - Service down** (cảnh báo `EndpointDown` sau khoảng 30 giây):
+**S3 - Service down** (cảnh báo `EndpointDown`):
 
 ```bash
-docker compose stop demo-app      # gây lỗi
-docker compose start demo-app     # khôi phục
+./scenarios/s3_service_down.sh                    # tắt demo-app, chờ 150 giây, tự bật lại
+WAIT_SECONDS=90 ./scenarios/s3_service_down.sh    # chờ ngắn hơn
 ```
 
-**S2 - Disk đầy** và **S4 - spike ngắn** sẽ bổ sung ở bước sau
-(S2 dùng volume dung lượng giới hạn thay cho đĩa loop để không cần quyền đặc biệt).
+Không cần dừng script; nếu bấm Ctrl+C, script vẫn tự bật lại dịch vụ. Xem trên trang demo:
+
+| Sau khi gây lỗi | Trang demo |
+| --- | --- |
+| Vài giây | API "Lỗi", Web "Bị ảnh hưởng" |
+| Khoảng 40-70 giây | 2 cảnh báo gom thành một sự cố, nguyên nhân gốc `demo-app`, ảnh hưởng `demo-web` |
+| 150 giây | Dịch vụ được bật lại; sự cố đóng sau đó khoảng nửa phút đến một phút |
+
+Minh chứng một lượt chạy: `docs/evidence/t56-s3-*`. Đặc tả các kịch bản: [scenarios/README.md](scenarios/README.md).
+
+**Trước mỗi lượt chạy:** `/incidents?state=open` phải ra `[]`, và chờ ít nhất 2 phút sau khi sự cố trước đã đóng, nếu không hai lượt có thể bị gom làm một.
+
+**Sự cố bị treo.** Nếu lab bị tắt lúc đang có cảnh báo, backend không nhận được bản "đã hết", nên sự cố cũ vẫn mở và làm sai kết luận của lượt sau. Khi Alertmanager chỉ còn `Watchdog` mà `/incidents?state=open` vẫn khác `[]`, cất database cũ (không xóa) rồi chạy lại:
+
+```bash
+docker compose stop backend
+docker compose run --rm --no-deps backend sh -c 'D=/data/backup-$(date +%Y%m%d-%H%M%S); mkdir "$D" && mv /data/lab.db* "$D"/ && ls -l "$D"'
+docker compose start backend
+```
 
 ## demo-app (3 tầng: web – api – db)
 
@@ -82,20 +100,10 @@ Chỉ dùng cho lab, mật khẩu thử `DEMO_DB_PASSWORD` trong `.env`, không 
 
 ### Chạy
 
-**VM2 (host-02) trước:**
-
 ```bash
-cp .env.example .env     # đặt DEMO_DB_PASSWORD, POSTGRES_VERSION
-docker compose --project-directory . -f infra/host2/docker-compose.host2.yml up -d
-docker compose --project-directory . -f infra/host2/docker-compose.host2.yml ps   # demo-db: healthy
-```
-
-**VM1 (host-01):**
-
-```bash
-cp .env.example .env     # đặt DEMO_DB_HOST = IP tĩnh của VM2, DEMO_DB_PASSWORD giống VM2
-docker compose up -d --build --remove-orphans
-docker compose ps        # demo-app, demo-web: Up
+cp .env.example .env       # CHỈ lần đầu, cả hai máy; DEMO_DB_PASSWORD giống nhau, VM1 đặt DEMO_DB_HOST = IP của VM2
+./scripts/up.sh host2      # VM2 trước: demo-db healthy
+./scripts/up.sh            # VM1 sau: demo-app, demo-web OK
 ```
 
 Lưu ý: nếu chạy lại `cp .env.example .env` thì `DEMO_DB_HOST` bị ghi đè về giá trị mẫu và `/health` sẽ báo `db: down`. Cần đặt IP tĩnh cho VM2, vì IP đổi thì mọi thứ phụ thuộc vào nó đều hỏng.
@@ -132,7 +140,7 @@ Chạy trên VM1, trừ khi ghi khác.
 
 ## 4. Ghi chú
 
-- Trên VM1, cổng chỉ mở ở 127.0.0.1. Riêng VM2 (host-02) phải mở cổng 5432, 9100, 8080 ra mạng lab để VM1 truy cập; chỉ dùng trong mạng NAT của VMware, không đưa ra mạng ngoài.
+- Trên VM1, cổng chỉ mở ở 127.0.0.1. Riêng VM2 (host-02) phải mở cổng 5432, 9100, 8080, 9099 (Watchdog) ra mạng lab để VM1 truy cập; chỉ dùng trong mạng NAT của VMware, không đưa ra mạng ngoài.
 - Docker Desktop (Windows/Mac) chạy container trong một VM Linux ẩn, nên Node Exporter đo VM đó, không đo máy thật.
   Khi đo baseline và demo nghiệm thu, nên chạy trên một máy Ubuntu chuẩn của nhóm.
 - Nếu `node-exporter` báo lỗi mount `rslave` (thường gặp trên Mac), bỏ phần `,rslave` trong docker-compose.yml.
