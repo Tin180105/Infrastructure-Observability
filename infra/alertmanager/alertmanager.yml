@@ -1,13 +1,39 @@
 # T44: gửi cảnh báo về backend qua webhook (T45 nhận và ghi t_notify).
+# T57: cảnh báo về chính stack gửi thêm ra VM2 (host-02), nằm ngoài stack chính.
+# host-02 là tên khai trong extra_hosts của docker-compose.yml, IP lấy từ DEMO_DB_HOST.
 route:
   receiver: default
   group_by: [alertname, instance, host]
   group_wait: 10s
   group_interval: 30s
   repeat_interval: 1h
+  routes:
+    # Tín hiệu sống: chỉ gửi ra VM2, mỗi phút một lần, không ghi vào backend.
+    - matchers: [alertname="Watchdog"]
+      receiver: watchdog-vm2
+      group_wait: 0s
+      group_interval: 30s
+      repeat_interval: 50s   # xét theo nhịp group_interval nên thực tế là 60s
+    # Lỗi của stack: gửi cả backend lẫn VM2, vì backend có thể chính là phần hỏng.
+    - matchers: [scope="stack"]
+      receiver: stack
+    - matchers: [host="monitoring-01"]
+      receiver: stack
 
 receivers:
   - name: default
     webhook_configs:
       - url: http://backend:8000/webhook/alertmanager
+        send_resolved: true
+
+  - name: watchdog-vm2
+    webhook_configs:
+      - url: http://host-02:9099/webhook
+        send_resolved: true
+
+  - name: stack
+    webhook_configs:
+      - url: http://backend:8000/webhook/alertmanager
+        send_resolved: true
+      - url: http://host-02:9099/webhook
         send_resolved: true

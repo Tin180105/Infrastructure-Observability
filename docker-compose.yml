@@ -72,6 +72,8 @@ services:
     volumes:
       - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
+    extra_hosts:
+      - "host-02:${DEMO_DB_HOST}"
     ports:
       - "127.0.0.1:9093:9093"
     restart: unless-stopped
