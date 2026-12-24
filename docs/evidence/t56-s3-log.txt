@@ -1,0 +1,10 @@
+[2026-12-24T16:32:18.304Z] run_id=s3-20261224T163218Z Bắt đầu S3: dừng demo-app
+[2026-12-24T16:32:18.323Z] run_id=s3-20261224T163218Z t_inject=2026-12-24T16:32:18.315Z
+ Container n47-demo-app Stopping 
+ Container n47-demo-app Stopped 
+[2026-12-24T16:32:19.836Z] run_id=s3-20261224T163218Z Đã dừng, chờ 150s để cảnh báo firing và webhook được gửi
+[2026-12-24T16:34:49.872Z] run_id=s3-20261224T163218Z t_clear=2026-12-24T16:34:49.864Z
+ Container n47-demo-app Starting 
+ Container n47-demo-app Started 
+[2026-12-24T16:34:50.797Z] run_id=s3-20261224T163218Z Đã khởi động lại demo-app
+[2026-12-24T16:34:50.828Z] run_id=s3-20261224T163218Z Kết thúc S3, mã thoát 0 (log: logs/s3-20261224T163218Z.log)
