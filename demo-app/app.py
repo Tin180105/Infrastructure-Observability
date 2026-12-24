@@ -59,6 +59,20 @@ def load_db(rows: int = 1000):
         c.execute("INSERT INTO items(name) SELECT 'load-'||g FROM generate_series(1,%s) g", (rows,))
     return {"inserted": rows}
 
+@app.get("/load/db")
+def count_db():
+    # Đếm lại toàn bảng: vừa là tải đọc, vừa để đối chiếu số dòng đã ghi
+    with psycopg.connect(DSN) as c:
+        return {"total": c.execute("SELECT count(*) FROM items").fetchone()[0]}
+
+@app.delete("/load/db")
+def clean_db():
+    # Chỉ xóa dòng do POST /load/db tạo, theo lô để không quá timeout của nginx
+    with psycopg.connect(DSN) as c:
+        done = c.execute("DELETE FROM items WHERE id IN (SELECT id FROM items "
+                         "WHERE name ~ '^load-[0-9]+$' LIMIT 50000)").rowcount
+    return {"deleted": done}
+
 @app.get("/load/status")
 def load_status():
     return {"cpu_load_running": _busy()}

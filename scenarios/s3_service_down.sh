@@ -4,7 +4,9 @@
 set -Eeuo pipefail
 
 SERVICE_NAME="demo-app"
-WAIT_SECONDS=75
+# Cảnh báo tới backend sau khoảng 40-70 giây; phần còn lại để trình bày khi demo.
+# Đổi nhanh: WAIT_SECONDS=90 ./scenarios/s3_service_down.sh
+WAIT_SECONDS="${WAIT_SECONDS:-150}"
 
 # Luôn chạy từ gốc repo để docker compose và logs/ đúng chỗ
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

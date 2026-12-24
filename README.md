@@ -110,6 +110,8 @@ Gọi trực tiếp api ở `localhost:8000`. Qua web ở `localhost:8081` thì 
 | `GET /items`, `POST /items?name=x` | Đọc và ghi db | Trả danh sách, `{"ok":true}` |
 | `POST /load/cpu?seconds=30&workers=1` | Tải CPU | 202; CPU của `n47-demo-app` tăng; tối đa 60 giây, 2 nhân, một tải một lúc (409 nếu đang chạy) |
 | `POST /load/db?rows=5000` | Ghi nhiều dòng vào db | `{"inserted":5000}`; tối đa 10000 dòng |
+| `GET /load/db` | Đếm số dòng trong bảng `items` | `{"total":...}` |
+| `DELETE /load/db` | Xóa tối đa 50000 dòng thử mỗi lần, gọi lại đến khi ra 0 | `{"deleted":...}` |
 | `GET /load/status` | Xem tải CPU còn chạy không | `{"cpu_load_running": true/false}` |
 
 ### Cách kiểm nhanh (cho người nghiệm thu)
@@ -117,7 +119,7 @@ Gọi trực tiếp api ở `localhost:8000`. Qua web ở `localhost:8081` thì 
 Chạy trên VM1, trừ khi ghi khác.
 
 1. Build sạch: `docker compose build --no-cache demo-app && docker compose up -d demo-app demo-web`, rồi `docker compose ps` thấy cả hai Up.
-2. Trang web: `curl -s -o /dev/null -w "%{http_code}\n" localhost:8081/` ra `200`; mở `http://localhost:8081` thấy trang có 5 nút.
+2. Trang web: `curl -s -o /dev/null -w "%{http_code}\n" localhost:8081/` ra `200`; mở `http://localhost:8081` thấy trang có 3 ô trạng thái Web, API, Database đều "Hoạt động".
 3. `/health`: `curl -s localhost:8000/health` và `curl -s localhost:8081/health` đều ra `ok`.
 4. Ghi và đọc qua web: `curl -s -X POST "localhost:8081/api/items?name=test-1"` rồi `curl -s localhost:8081/api/items`. Trên VM2, `docker exec n47-demo-db psql -U demo -d demo -c 'select id, name from items;'` phải thấy `test-1`.
 5. Tải CPU: `curl -s -X POST "localhost:8000/load/cpu?seconds=30&workers=1"` rồi `docker stats --no-stream n47-demo-app` thấy CPU tăng; gọi lại ngay lần hai phải ra 409.
