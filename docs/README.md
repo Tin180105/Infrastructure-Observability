@@ -55,7 +55,7 @@ Tài liệu được phân bổ từ **BRD v1.0** (_22/11/2026_) và **SRS v1.0*
   - [Use-Case-Specification.md](./vn/03-Business-Analysis/Use-Case-Specification.md) — Thông tin chung, điều kiện & tiêu chí nghiệm thu `FC-01..52`.
   - [User-Stories.md](./vn/03-Business-Analysis/User-Stories.md) — User Stories (`US-01..12`) kèm tiêu chí chấp nhận.
   - [Activity-Diagram/README.md](./vn/03-Business-Analysis/Activity-Diagram/README.md) — 52 ảnh Activity Diagram (`FC-01..FC-52`) trích từ SRS.
-  - [Business-Process/Monitoring-and-Alerting-Workflow.md](./vn/03-Business-Analysis/Business-Process/Monitoring-and-Alerting-Workflow.md) — Quy trình nghiệp vụ, 6 DFD (`dfd/`) và 52 Flowchart (`flowcharts/`).
+  - [Business-Process/Monitoring-and-Alerting-Workflow.md](./vn/03-Business-Analysis/Business-Process/Monitoring-and-Alerting-Workflow.md) — Quy trình nghiệp vụ, 6 DFD (`DFD/`) và 52 Flowchart (`flowcharts/`).
 - **[04-UI-UX/](./vn/04-UI-UX/)** ([EN](./en/04-UI-UX/))
   - [Figma-Link.md](./vn/04-UI-UX/Figma-Link.md) — Giao tiếp người dùng, 6 ảnh luồng màn hình (`Wireframe/`) và đặc tả Dashboard từ SRS.
   - [Screen-Flow.png](./vn/04-UI-UX/Screen-Flow.png) — Luồng thao tác vận hành & nghiệm thu trên Grafana.
@@ -77,6 +77,9 @@ Tài liệu được phân bổ từ **BRD v1.0** (_22/11/2026_) và **SRS v1.0*
 
 ## 3. Tài liệu kỹ thuật hiện có trong `docs/`
 
+- [design.md](./design.md) — Tài liệu thiết kế tổng quan (bản chính, trỏ sang `05-System-Design/`).
+- [T35-correlation-design.md](./T35-correlation-design.md) — Thiết kế tương quan cảnh báo.
+- [T38-research-questions.md](./T38-research-questions.md) — Câu hỏi nghiên cứu, mốc đo và chỉ số.
 - [alert-parameters.md](./alert-parameters.md) — Đối chiếu tham số ngưỡng ban đầu với baseline (T16).
 - [alert-rules.md](./alert-rules.md) — Chi tiết luật cảnh báo.
 - [cloud-dc-vs-server.md](./cloud-dc-vs-server.md) — So sánh & mô hình hóa Server, Cloud và Data Center.

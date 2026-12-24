@@ -8,7 +8,7 @@ Infrastructure Monitoring System (IMS)
 
 Project Code: N4.7 – IMS
 Document ID: SRS_N47_IMS_v1.0
-Version: v1.0 – Draft
+Version: v1.0 – Frozen for peer review (T52), not yet approved
 Reference: BRD_IMS_v1.0
 
 ## DOCUMENT CHANGE LOG
@@ -17,7 +17,7 @@ A* – Created; M – Modified; D – Deleted.
 
 | Date | Location | Type | Source | Old Version | Description | New Version | Author |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 02/12/2026 | Entire document | A* | BRD v1.1 | — | Initial specification | v1.0 | Pham Tan Thong |
+| 02/12/2026 | Entire document | A* | BRD v1.0 | — | Initial specification | v1.0 | Pham Tan Thong |
 | 03/12/2026 | Section 3 | A* | SRS v1.0 | — | Initial specification | v1.0 | Pham Tan Thong |
 
 ## SIGN-OFF PAGE
@@ -605,7 +605,7 @@ Acceptance Criteria: Filtering by rack/host returns the exact matching targets.
 
 #### 3.1.4. Data Flow Diagram (DFD)
 
-![3.1.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.1.4-dfd.png)
+![3.1.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.1.4-dfd.png)
 
 #### 3.1.5. Data Flow Description
 
@@ -859,7 +859,7 @@ Acceptance Criteria: Graph matches declared data without inferring edges.
 
 #### 3.2.4. Data Flow Diagram (DFD)
 
-![3.2.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.2.4-dfd.png)
+![3.2.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Data Flow Description
 
@@ -1221,7 +1221,7 @@ Acceptance Criteria: S4 does not fire if spike is shorter than `for`; sustained 
 
 #### 3.3.4. Data Flow Diagram (DFD)
 
-![3.3.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.3.4-dfd.png)
+![3.3.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.3.4-dfd.png)
 
 #### 3.3.5. Data Flow Description
 
@@ -1702,7 +1702,7 @@ Acceptance Criteria: An anomaly generates a traceable alert; integration Task to
 
 #### 3.4.4. Data Flow Diagram (DFD)
 
-![3.4.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.4.4-dfd.png)
+![3.4.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.4.4-dfd.png)
 
 #### 3.4.5. Data Flow Description
 
@@ -1960,7 +1960,7 @@ Acceptance Criteria: Another person can reproduce measurements from the evidence
 
 #### 3.5.4. Data Flow Diagram (DFD)
 
-![3.5.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.5.4-dfd.png)
+![3.5.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.5.4-dfd.png)
 
 #### 3.5.5. Data Flow Description
 
@@ -2252,7 +2252,7 @@ Acceptance Criteria: Test message reaches target channel without leaking token.
 
 #### 3.6.4. Data Flow Diagram (DFD)
 
-![3.6.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.6.4-dfd.png)
+![3.6.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.6.4-dfd.png)
 
 #### 3.6.5. Data Flow Description
 

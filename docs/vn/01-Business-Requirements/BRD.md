@@ -4,7 +4,7 @@
 **N4.7 – XÂY DỰNG HỆ THỐNG GIÁM SÁT MÁY CHỦ, CLOUD VÀ TRUNG TÂM DỮ LIỆU**
 
 - **Tên hệ thống:** Infrastructure Monitoring System (IMS)
-- **Phiên bản:** v1.0 | **Trạng thái:** Draft | **Thời gian đề tài:** 18 tuần
+- **Phiên bản:** v1.0 | **Trạng thái:** Đóng băng để đánh giá chéo (T52) | **Thời gian đề tài:** 18 tuần
 - *Phê duyệt phạm vi, KPI và ngưỡng cụ thể: chờ xác nhận của giảng viên/mentor.*
 
 ---

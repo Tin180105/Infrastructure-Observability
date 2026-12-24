@@ -13,8 +13,8 @@ Các thành phần được giám sát gồm:
 Nếu nhiều exporter trên cùng một host đồng thời mất kết nối, có thể cần kiểm tra tình trạng máy chủ hoặc kết nối mạng.
 
 **Lưu ý về phạm vi triển khai:**
-- API `GET /incidents` hiện chưa triển khai, cần kiểm tra trực tiếp trên từng VM.
-- Chức năng tương quan nhiều cảnh báo để nâng mức thành `host_unreachable` là mục tiêu dự kiến, chưa xác nhận đã triển khai.
+- API `GET /incidents` đã có bản 1 (T56): `curl -s localhost:8001/incidents` trên VM1. Vẫn cần kiểm tra trực tiếp trên từng VM.
+- Chức năng tương quan nhiều cảnh báo để nâng mức thành `host_unreachable` đã có bản 1 và đã qua kiểm thử với dữ liệu mô phỏng, chưa xác nhận trên lab.
 
 ## 2. Kiểm tra nhanh (Triage)
 

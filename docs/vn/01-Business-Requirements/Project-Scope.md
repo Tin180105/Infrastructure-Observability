@@ -1,6 +1,6 @@
 # Phạm vi & Mục tiêu Dự án — IMS (N4.7)
 
-> Nguồn: BRD v1.0 (22/11/2026) — Trạng thái: Draft, chờ xác nhận phạm vi, KPI và ngưỡng cụ thể từ Giảng viên/Mentor.
+> Nguồn: BRD v1.0 (22/11/2026) — Trạng thái: Đóng băng để đánh giá chéo (T52), chờ xác nhận phạm vi, KPI và ngưỡng cụ thể từ Giảng viên/Mentor.
 > Thời gian đề tài: **18 tuần**.
 
 ## 1. Giới thiệu & Bối cảnh

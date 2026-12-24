@@ -287,7 +287,7 @@ Tiêu chí nghiệm thu: Đồ thị khớp dữ liệu khai báo; không tự s
 
 #### 3.2.4. Luồng dữ liệu (DFD)
 
-![3.2.4-dfd](../03-Business-Analysis/Business-Process/dfd/3.2.4-dfd.png)
+![3.2.4-dfd](../03-Business-Analysis/Business-Process/DFD/3.2.4-dfd.png)
 
 #### 3.2.5. Mô tả luồng dữ liệu
 

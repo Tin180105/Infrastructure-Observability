@@ -447,3 +447,61 @@ The flows, data fields, and BRL rules in Section 3 are proposed technical specif
 | chat_id | string | Target chat ID |
 | alert | object | Alert payload |
 | send_status | enum | Delivery status |
+
+## Table: webhook_events – Webhook Receipt History
+
+Each Alertmanager webhook request is stored as one record. `id` is the primary key.
+
+| Column | SQLite Data Type | Constraint | Description |
+| --- | --- | --- | --- |
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Webhook event ID |
+| received_at | TEXT | NOT NULL | Webhook receipt time in UTC ISO 8601 |
+| status | TEXT | NOT NULL | Overall group status: firing or resolved |
+| receiver | TEXT | NULL | Alertmanager receiver name |
+| group_key | TEXT | NULL | Alert group key |
+| alert_count | INTEGER | NOT NULL | Number of alerts in the payload |
+| payload | TEXT | NOT NULL | Original JSON payload received from Alertmanager |
+
+## Table: webhook_alerts – Webhook Alert Details
+
+Each alert within a webhook request is stored as one record. `event_id` links the alert to its parent webhook event.
+
+| Column | SQLite Data Type | Constraint | Description |
+| --- | --- | --- | --- |
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Alert record ID |
+| event_id | INTEGER | NOT NULL, FOREIGN KEY | References `webhook_events.id`; related alerts are deleted when the event is deleted |
+| received_at | TEXT | NOT NULL | Webhook receipt time copied from `webhook_events` |
+| fingerprint | TEXT | NOT NULL | Alert fingerprint |
+| alertname | TEXT | NULL | Alert name |
+| status | TEXT | NOT NULL | Individual alert status: firing or resolved |
+| starts_at | TEXT | NOT NULL | Alert start time from Alertmanager |
+| ends_at | TEXT | NULL | Alert end time |
+| labels | TEXT | NOT NULL | Alert labels stored as JSON |
+
+**Index:** `ix_webhook_alerts_episode` on `(fingerprint, starts_at, status, received_at)` to support alert occurrence queries and correlation.
+
+## Table: alerts – Alert Episodes (T55)
+
+Each alert episode, identified by `(fingerprint, starts_at)`, is stored as one record. The table is built from `webhook_alerts` on every webhook and rebuilt when the backend starts. It is the input for `GET /alerts` and the correlation endpoint `GET /incidents`.
+
+| Column | SQLite Data Type | Constraint | Description |
+| --- | --- | --- | --- |
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Alert episode ID |
+| fingerprint | TEXT | NOT NULL | Alertmanager fingerprint |
+| starts_at | TEXT | NOT NULL | Start time from Alertmanager, used as `t_firing` |
+| alertname | TEXT | NULL | Alert rule name |
+| severity | TEXT | NULL | Severity, from the `severity` label |
+| status | TEXT | NOT NULL, CHECK firing/resolved | Latest status of the episode |
+| env, zone, rack, host, service, tier | TEXT | NULL | Six topology labels (six separate columns); NULL when missing |
+| instance | TEXT | NULL | Target `instance` label |
+| ends_at | TEXT | NULL | End time; NULL while firing |
+| t_notify | TEXT | NULL | First time the backend received a firing notification |
+| t_resolved | TEXT | NULL | First resolved notification received after the last firing one |
+| last_received_at | TEXT | NOT NULL | Most recent webhook receipt for the episode |
+| labels | TEXT | NOT NULL | All labels, as JSON |
+
+**Constraint:** `UNIQUE (fingerprint, starts_at)`.
+
+**Index:** `ix_alerts_status` on `(status, starts_at)`.
+
+**Note:** Incidents are computed on each API call from the `alerts` table and `infra/topology.yml`; there is no `incidents` table in SQLite yet.
