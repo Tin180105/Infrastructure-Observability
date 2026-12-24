@@ -9,6 +9,18 @@ Chỉ dùng cho lab cục bộ; không dùng credential sản xuất, không k�
 
 Trước khi chạy: `cp .env.example .env`, rồi đặt `DEMO_DB_HOST` là IP tĩnh của VM2 (host-02) và `DEMO_DB_PASSWORD`. Dựng host-02 trước, xem mục "demo-app" bên dưới. Thiếu `DEMO_DB_HOST` thì mọi lệnh `docker compose` trên VM1 đều báo lỗi.
 
+### Một lệnh dựng/gỡ lab
+
+| Việc | VM2 (host-02) | VM1 (host-01) |
+| --- | --- | --- |
+| Dựng | `./scripts/up.sh host2` | `./scripts/up.sh` |
+| Gỡ, giữ dữ liệu | `./scripts/down.sh host2` | `./scripts/down.sh` |
+| Gỡ và XÓA dữ liệu | `./scripts/down.sh host2 --volumes` | `./scripts/down.sh --volumes` (phải gõ `XOA` để xác nhận) |
+
+- Dựng VM2 trước, rồi VM1. `up.sh` kiểm `.env`, cấu hình compose, dựng container, chờ các dịch vụ chính trả lời, rồi in số target UP/DOWN. Mã thoát khác 0 nếu dịch vụ chính không lên.
+- Chạy cả hai máy từ VM1: đặt `VM2_SSH=user@<IP VM2>` (và `VM2_REPO_DIR` nếu repo trên VM2 không ở `~/Infrastructure-Observability`) trong `.env` của VM1, rồi `./scripts/up.sh all` hoặc `./scripts/down.sh all`. VM1 phải SSH được vào VM2 không cần mật khẩu.
+- Script tự dừng nếu chạy nhầm máy. `--help` để xem cách dùng.
+
 ```bash
 docker compose pull          # kiểm tra các tag trong .env có tồn tại không
 docker compose up -d
