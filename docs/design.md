@@ -18,7 +18,7 @@ Hệ thống được triển khai trên hai VM:
 | Máy | Thành phần |
 |---|---|
 | VM1 – Monitoring/Host-01 | Prometheus, Grafana, Alertmanager, Blackbox Exporter, Node Exporter, cAdvisor, IMS Backend, demo-web, demo-app |
-| VM2 – Host-02 | demo-db (PostgreSQL), Node Exporter, cAdvisor |
+| VM2 – Host-02 | demo-db (PostgreSQL), Node Exporter, cAdvisor, Watchdog |
 
 Các nhãn `zone` và `rack` trong topology là nhãn mô phỏng phục vụ phân loại tài nguyên, không đại diện cho vị trí vật lý thực tế.
 
@@ -36,11 +36,18 @@ Các nhãn `zone` và `rack` trong topology là nhãn mô phỏng phục vụ ph
 | PostgreSQL | Cơ sở dữ liệu của ứng dụng demo, chạy trên VM2 |
 | demo-web | Giao diện web mô phỏng |
 | demo-app | API ứng dụng demo, kết nối đến demo-db |
-| Watchdog | Kênh giám sát độc lập được đề cập trong thiết kế; không phải service trong Docker Compose hiện tại |
+| Watchdog | Chạy trên VM2 (`infra/host2/docker-compose.host2.yml`, cổng 9099); nhận tín hiệu mỗi phút từ Alertmanager, quá 150 giây không nhận thì ghi `STACK_DOWN` |
 
 ### 2.3. Sơ đồ kiến trúc
 
 ![Sơ đồ kiến trúc hệ thống](./vn/05-System-Design/System-Architecture.png)
+
+Sơ đồ là kiến trúc đích theo BRD, chưa phải hiện trạng. Khác với mã nguồn hiện tại ở các điểm:
+
+- Mới có 1 dashboard (`host-overview.json`), chưa đủ 3 nhóm; Grafana chưa đọc API của backend.
+- Alertmanager chưa có luật `inhibit`. Backend chưa có phát hiện bất thường và ghi thí nghiệm.
+- SQLite chỉ lưu webhook và cảnh báo; incident tính lại mỗi lần gọi API.
+- Watchdog không chủ động kiểm từng dịch vụ mà nhận tín hiệu do Alertmanager gửi sang.
 
 ### 2.4. Topology
 
@@ -205,7 +212,7 @@ Các cấu hình chính:
 | Đường dẫn | Nội dung |
 |---|---|
 | `docker-compose.yml` | Các dịch vụ chính trên VM1 |
-| `infra/host2/docker-compose.host2.yml` | PostgreSQL và exporter trên VM2 |
+| `infra/host2/docker-compose.host2.yml` | PostgreSQL, exporter và Watchdog trên VM2 |
 | `infra/topology.yml` | Khai báo host, service và quan hệ phụ thuộc |
 | `infra/prometheus/prometheus.yml` | Cấu hình scrape Prometheus |
 | `infra/prometheus/rules/alerts.yml` | Các luật cảnh báo |
@@ -251,7 +258,7 @@ Các cổng trong bảng trên được bind vào `127.0.0.1` theo cấu hình C
 - Lỗi đọc topology được trả về HTTP 503.
 - Incident phụ thuộc vào dữ liệu cảnh báo và cấu hình topology.
 - Prometheus lưu metrics theo thời gian retention được cấu hình trong Compose.
-- Watchdog độc lập chưa được khai báo như một service trong Compose hiện tại.
+- Watchdog trên VM2 chỉ ghi log, chưa gửi email hay tin nhắn; VM2 tắt thì không còn ai canh stack.
 - Các chức năng nghiên cứu như tương quan nâng cao và phát hiện bất thường cần được đối chiếu với tài liệu thiết kế và kết quả thực nghiệm tương ứng; không mặc định tất cả đều đã được triển khai đầy đủ.
 
 ## 8. Tài liệu tham chiếu

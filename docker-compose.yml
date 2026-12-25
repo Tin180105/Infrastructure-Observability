@@ -19,6 +19,8 @@ services:
       - prometheus-data:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
+    extra_hosts:
+      - "host-02:${DEMO_DB_HOST}"
     depends_on:
       - alertmanager
     restart: always
@@ -61,6 +63,8 @@ services:
       - ./infra/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
     ports:
       - "127.0.0.1:9115:9115"
+    extra_hosts:
+      - "host-02:${DEMO_DB_HOST}"
     restart: unless-stopped
 
   alertmanager:
@@ -96,7 +100,7 @@ services:
     restart: unless-stopped
 
   # Dịch vụ mô phỏng 3 tầng (web -> api -> db). Web và api chạy ở host-01 (VM này),
-  # db chạy ở host-02 (VM2), xem docker-compose.host02.yml.
+  # db chạy ở host-02 (VM2), xem infra/host2/docker-compose.host2.yml.
   # Kịch bản S3: docker compose stop demo-app
   demo-app:
     build: ./demo-app

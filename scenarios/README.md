@@ -1,5 +1,7 @@
 # T36 – Đặc tả kịch bản kiểm thử (S1, S3, S4, S5, S7)
 
+> Cập nhật 25/12/2026: đặc tả viết ở tuần 6. Backend nay đã nhận webhook (T45) và gom sự cố bản 1 (T56), nên các câu "cần backend ở tuần 7" và "khi Backend hoàn thiện" bên dưới là trạng thái cũ. Riêng chống chập chờn (`flap_count`, trạng thái `flapping` ở S7) vẫn chưa làm (T80).
+
 ## 1. S1 – CPU tăng cao
 
 ### 1. Mục tiêu
@@ -160,7 +162,7 @@ Lệnh gây lỗi (thực hiện trên `VM1`):
 
 ### 3. Ground Truth
 * Theo dõi CPU thực tế bằng `top` hoặc `htop`, xác nhận mức sử dụng CPU vượt 80%.
-* * Đối chiếu biểu đồ CPU trên Prometheus để xác nhận có thời điểm CPU tăng cao trong quá trình thử nghiệm.
+* Đối chiếu biểu đồ CPU trên Prometheus để xác nhận có thời điểm CPU tăng cao trong quá trình thử nghiệm.
 * Ghi nhận thời điểm bắt đầu và kết thúc chạy `stress-ng` theo định dạng UTC ISO 8601.
 * Xác nhận thời gian duy trì tải thực tế ngắn hơn 2 phút.
 
@@ -185,7 +187,7 @@ MTTD: Không tính trong kịch bản này vì không có cảnh báo chuyển s
 Ghi chú: Các số liệu trên là kết quả chạy thử ban đầu, chưa phải kết quả nghiệm thu cuối cùng. Kịch bản này tập trung đánh giá khả năng hạn chế cảnh báo giả thông qua thuộc tính `for: 2m`, không nhằm đo MTTD.
 
 ![Hình 3.2](images/S4-2.png)
-*Hình 3.2: Prometheus ghi nhận HostHighCpu ở trạng thái PENDING khi CPU đạt khoảng 92.6%, sau đó không chuyển sang FIRING do tải giảm trước khi đủ thời gian for: 2m.*
+*Hình 3.2: **Ảnh sai, cần chụp lại.** Ảnh này là HostHighMemory của S5 (trùng Hình 4.2, chụp sau lượt S4 hơn một giờ). Hiện chưa có minh chứng HostHighCpu ở trạng thái PENDING cho S4.*
 
 ### 6. Khôi phục (Recovery)
 * **Phương án 1 – Để tiến trình tự động kết thúc:** Lệnh tạo tải ở bước Fault Injection được thiết lập `--timeout 75s`, do đó `stress-ng` tự động dừng sau khoảng 75 giây.
@@ -320,7 +322,6 @@ Kỳ vọng hệ thống khi Backend hoàn thiện:
 | Mốc | Định nghĩa & Cách đo (theo T38) | Nguồn ghi |
 | :--- | :--- | :--- |
 | `t_inject` | Thời điểm chạy `sudo docker stop n47-demo-app` ở chu kỳ đầu tiên (UTC ISO 8601, mili giây, kèm `run_id`). | Script `scenarios/sN_*.sh` hoặc công cụ T68 |
-
 | `t_firing` | Thời điểm Prometheus chuyển `EndpointDown` từ `pending` sang `firing` ở từng chu kỳ. | Trường `alerts.startsAt` trong webhook (ghi riêng từng chu kỳ) |
 | `t_notify` | Thời điểm backend nhận webhook `firing` đầu tiên của từng pha, đã gồm `group_wait` 10 s (cần backend ở tuần 7 nên giờ chỉ ghi cách đo). | Backend `/webhook` (T45), đồng hồ `host-01` |
 | `t_resolved` | Thời điểm backend nhận webhook `status = resolved` (`send_resolved: true`) ở từng chu kỳ và chu kỳ cuối (cần backend ở tuần 7 nên giờ chỉ ghi cách đo). | Backend (T45) |
@@ -433,6 +434,8 @@ Bằng chứng cần thu thập:
 
 *Hình 6.2. Prometheus phát hiện cảnh báo HostDiskAlmostFull ở trạng thái FIRING khi filesystem /mnt/s2-test đạt mức sử dụng 100%.*
 
+**Lưu ý:** "Active Since" trong Hình 6.2 là 17:24:59Z, sớm hơn `t_inject` 17:28:23Z trong Hình 6.1. Lượt này chỉ chứng minh luật có FIRING, không dùng để tính thời gian phát hiện.
+
 ### 6.5. Cách đo
 
 Ghi nhận:
@@ -442,7 +445,7 @@ Ghi nhận:
 - Thời điểm Alertmanager nhận cảnh báo.
 - Thời điểm filesystem được khôi phục.
 
-Tính MTTD và độ trễ cảnh báo theo quy ước tại mục 2.
+Tính MTTD và độ trễ cảnh báo theo quy ước trong [T38](../docs/T38-research-questions.md).
 
 ### 6.6. Khôi phục
 
@@ -500,18 +503,18 @@ Luồng phụ thuộc cần kiểm tra:
 
 ### 7.2. Cách gây lỗi
 
-**Bước 1:** Trên Host-02, kiểm tra trạng thái các service:
+**Bước 1:** Trên Host-02, tại thư mục gốc repo, kiểm tra trạng thái các service:
 
 ```bash
-docker compose ps
+docker compose --project-directory . -f infra/host2/docker-compose.host2.yml ps
 ```
 
-Xác định đúng tên service PostgreSQL trong file Compose. Ví dụ dưới đây sử dụng tên `demo-db`.
+Phải chỉ rõ file compose của Host-02: `docker compose` không kèm `-f` sẽ đọc file của Host-01 và báo `no such service: demo-db`.
 
 **Bước 2:** Trên Host-02, dừng database:
 
 ```bash
-docker compose stop demo-db
+docker stop n47-demo-db
 ```
 
 ![Hình 7.1. Container n47-demo-db đã dừng trên Host-02.](images/s06-01.jpg)
@@ -521,10 +524,9 @@ docker compose stop demo-db
 **Bước 3:** Trên Host-01, kiểm tra endpoint của ứng dụng:
 
 ```bash
-curl -i http://localhost/
+curl -i http://localhost:8000/health    # demo-app: 503, "db":"down"
+curl -i http://localhost:8081/health    # demo-web: 503
 ```
-
-Kiểm tra endpoint health hoặc API của `demo-app` theo đường dẫn thực tế trong cấu hình ứng dụng.
 
 **Bước 4:** Kiểm tra log:
 
@@ -565,7 +567,7 @@ Có thể dùng kết quả HTTP 503 và nội dung JSON trạng thái degraded 
 
 ![Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE.](images/s06-04.jpg)
 
-*Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE*
+*Hình 7.4. ExporterDown ở trạng thái PENDING đối với alertmanager:9093, trong khi EndpointDown đang INACTIVE. Ảnh chụp sau khi S6 đã khôi phục, thuộc kịch bản S8 (dừng Alertmanager), không phải kết quả của S6.*
 
 Alertmanager nhận được cảnh báo nếu cấu hình kết nối hoạt động đúng.
 
@@ -605,10 +607,10 @@ docker start n47-demo-db
 
  Khởi động lại container `n47-demo-db` trên Host-02 và ghi nhận thời điểm kết thúc kịch bản S6 (`t_clear`).
 
-Kiểm tra:
+Kiểm tra (trên Host-02):
 
 ```bash
-docker compose ps
+docker compose --project-directory . -f infra/host2/docker-compose.host2.yml ps
 ```
 
 Trên Host-01, kiểm tra lại endpoint và log ứng dụng.
@@ -654,13 +656,14 @@ docker compose stop prometheus
 
 Thay `prometheus` bằng tên service thực tế nếu khác.
 
-**Bước 3:** Trên Host-02, kiểm tra khả năng truy cập Prometheus bằng IP của Host-01:
+**Bước 3:** Trên Host-02, xem Watchdog:
 
 ```bash
-curl --max-time 5 -i http://IP_HOST_01:9090/-/ready
+curl -s localhost:9099/status
+docker logs --tail 20 n47-watchdog
 ```
 
-Thay `IP_HOST_01` bằng địa chỉ thực tế.
+Không kiểm bằng `curl http://IP_HOST_01:9090` từ Host-02: cổng trên Host-01 chỉ mở ở `127.0.0.1`, nên lệnh đó luôn thất bại, kể cả khi Prometheus đang chạy tốt.
 
 **Tình huống B: Alertmanager dừng hoạt động**
 
@@ -670,11 +673,7 @@ Khởi động lại Prometheus trước, sau đó trên Host-01 chạy:
 docker compose stop alertmanager
 ```
 
-Từ Host-02 kiểm tra:
-
-```bash
-curl --max-time 5 -i http://IP_HOST_01:9093/-/ready
-```
+Trên Host-02 xem Watchdog như Bước 3.
 
 Không dừng đồng thời cả Prometheus và Alertmanager trong lần thử đầu tiên, vì sẽ khó xác định thành phần nào gây ra kết quả quan sát.
 
@@ -683,30 +682,30 @@ Không dừng đồng thời cả Prometheus và Alertmanager trong lần thử 
 **Đối với Prometheus:**
 
 - Container Prometheus ở trạng thái stopped.
-- Endpoint cổng 9090 không phản hồi hoặc không trả về trạng thái ready.
+- Trên Host-01, `curl localhost:9090/-/ready` không phản hồi.
 
 **Đối với Alertmanager:**
 
 - Container Alertmanager ở trạng thái stopped.
-- Endpoint cổng 9093 không phản hồi hoặc không trả về trạng thái ready.
+- Trên Host-01, `curl localhost:9093/-/ready` không phản hồi.
 
-Bằng chứng gồm kết quả `docker compose ps`, log container và kết quả kiểm tra từ Host-02.
+Bằng chứng gồm kết quả `docker compose ps`, log container và `localhost:9099/status` trên Host-02.
 
 ### 8.4. Kết quả kỳ vọng
 
 **Khi Prometheus dừng:**
 
-- Cơ chế kiểm tra độc lập từ Host-02 phát hiện endpoint Prometheus không truy cập được.
+- Watchdog trên Host-02 ghi `STACK_DOWN`, "Prometheus ngừng gửi Watchdog".
 - Grafana có thể không hiển thị được dữ liệu mới.
 - Không kỳ vọng Prometheus tự phát cảnh báo về việc chính nó đã dừng.
 
 **Khi Alertmanager dừng:**
 
-- Cơ chế kiểm tra độc lập phát hiện endpoint Alertmanager không truy cập được.
+- Watchdog trên Host-02 ghi `STACK_DOWN`, "không nhận Watchdog trong ... giây".
 - Prometheus có thể vẫn thu thập metric và đánh giá rule.
 - Việc chuyển tiếp cảnh báo đến Alertmanager không hoạt động trong thời gian Alertmanager dừng.
 
-**Lưu ý:** Nếu chưa xây dựng watchdog độc lập hoặc chưa kết nối watchdog với backend, chỉ được kết luận rằng đã phát hiện endpoint không truy cập được; không được tuyên bố hệ thống đã tự động cảnh báo thành công.
+**Lưu ý:** Watchdog (T57) chỉ ghi log trên Host-02, chưa gửi về backend và chưa gửi tin nhắn cho người trực. Kết quả một lượt chạy ngày 23/12: `docs/evidence/t57-s8.txt`, `t57-watchdog.json`.
 
 ### 8.5. Cách đo
 
@@ -745,19 +744,9 @@ Kiểm tra:
 docker compose ps
 ```
 
-Từ Host-02 kiểm tra lại endpoint:
+Trên Host-02, `curl -s localhost:9099/status` phải về `"state": "up"`.
 
-```bash
-curl --max-time 5 -i http://IP_HOST_01:9090/-/ready
-```
-
-Hoặc:
-
-```bash
-curl --max-time 5 -i http://IP_HOST_01:9093/-/ready
-```
-
-Kết quả mong muốn: các service hoạt động trở lại và endpoint trả về trạng thái sẵn sàng.
+Kết quả mong muốn: các service hoạt động trở lại và Watchdog ghi `STACK_UP`.
 
 ## 9. Kịch bản S9 – Host chết (không cần chạy)
 
@@ -783,11 +772,7 @@ Host-02 đóng vai trò máy quan sát độc lập.
 ping IP_HOST_01
 ```
 
-Có thể kiểm tra thêm cổng dịch vụ:
-
-```bash
-curl --max-time 3 -I http://IP_HOST_01:3000
-```
+Xem thêm Watchdog trên Host-02: `curl -s localhost:9099/status`. Không dùng `curl http://IP_HOST_01:3000`, vì cổng trên Host-01 chỉ mở ở `127.0.0.1`.
 
 **Bước 2:** Trên Host-01, thực hiện tắt máy có chủ đích:
 
@@ -846,11 +831,11 @@ Sau khi máy khởi động:
 ping IP_HOST_01
 ```
 
-**Bước 2:** Kiểm tra các endpoint:
+**Bước 2:** Trên Host-01, kiểm tra các endpoint:
 
 ```bash
-curl -I http://IP_HOST_01:3000
-curl -I http://IP_HOST_01:9090
+curl -I http://localhost:3000/api/health
+curl -i http://localhost:9090/-/ready
 ```
 
 **Bước 3:** Trên Host-01, kiểm tra các service:

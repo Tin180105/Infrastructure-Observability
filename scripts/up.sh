@@ -1,3 +1,13 @@
+#!/usr/bin/env bash
+# Dựng lab N4.7. Chạy từ bất kỳ thư mục nào trong repo.
+#
+#   ./scripts/up.sh          VM1 (host-01): Prometheus, Grafana, Alertmanager, backend, demo-app, demo-web
+#   ./scripts/up.sh host2    VM2 (host-02): demo-db, node-exporter, cadvisor, watchdog
+#   ./scripts/up.sh all      Chạy trên VM1: dựng VM2 qua SSH rồi dựng VM1 (cần VM2_SSH trong .env)
+#
+# Dựng VM2 trước, VM1 sau. Cần file .env (xem README mục 1).
+# Mã thoát khác 0 nếu có dịch vụ chính không lên.
+#
 # shellcheck source=scripts/_common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 

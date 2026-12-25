@@ -1,11 +1,19 @@
-
-#  Mặc định GIỮ dữ liệu (volume).
+#!/usr/bin/env bash
+# Gỡ lab N4.7.
+#
+#   ./scripts/down.sh             VM1 (host-01)
+#   ./scripts/down.sh host2       VM2 (host-02)
+#   ./scripts/down.sh all         Chạy trên VM1: gỡ VM1 rồi gỡ VM2 qua SSH (cần VM2_SSH trong .env)
+#   ./scripts/down.sh --volumes   XÓA cả dữ liệu, phải gõ XOA để xác nhận (--yes: bỏ xác nhận)
+#
+# Mặc định GIỮ dữ liệu (volume).
 # Không chạy --volumes khi đang đo baseline hoặc chạy test.
-
+# Chỉ gỡ khi không còn sự cố đang mở, nếu không sự cố có thể bị treo (README mục 3).
+#
 # shellcheck source=scripts/_common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
-usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 mode="host1"; volumes=0; yes=0
 for arg in "$@"; do

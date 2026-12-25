@@ -84,6 +84,7 @@ Tài liệu được phân bổ từ **BRD v1.0** (_22/11/2026_) và **SRS v1.0*
 - [alert-rules.md](./alert-rules.md) — Chi tiết luật cảnh báo.
 - [cloud-dc-vs-server.md](./cloud-dc-vs-server.md) — So sánh & mô hình hóa Server, Cloud và Data Center.
 - [promql-cheatsheet.md](./promql-cheatsheet.md) — Truy vấn PromQL & đối chiếu dữ liệu baseline.
+- [public-datasets.md](./public-datasets.md) — Khảo sát dữ liệu public (T14).
 - [evidence/](./evidence/) — Ảnh minh họa kết quả thực nghiệm.
 
 ---

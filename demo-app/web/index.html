@@ -1,35 +1,318 @@
 <!doctype html>
 <html lang="vi">
 <head>
-    <meta charset="utf-8">
-    <title>n47 demo-app</title>
-    <style>
-    body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
-    button { margin: .25rem .25rem .25rem 0; padding: .4rem .8rem; }
-    pre { background: #f3f3f3; padding: 1rem; white-space: pre-wrap; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n47 demo-app</title>
+<style>
+  :root { --ok:#1a7f37; --bad:#c62828; --warn:#9a6700; --unknown:#6b7280; --line:#d8dee4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", sans-serif; background:#f6f8fa; color:#1f2328; }
+  main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  h2 { margin: 0 0 .75rem; font-size: 1.05rem; }
+  .sub { margin: .25rem 0 1rem; color: var(--unknown); }
+  #banner { padding: .9rem 1.1rem; border-radius: 10px; color:#fff; background: var(--unknown);
+            font-size: 1.35rem; font-weight: 600; }
+  #banner.ok { background: var(--ok); }  #banner.bad { background: var(--bad); }
+  .flow { display:flex; align-items:stretch; gap:.6rem; margin: 1rem 0; }
+  .arrow { align-self:center; font-size:1.5rem; color: var(--unknown); }
+  .node { flex:1; background:#fff; border:2px solid var(--line); border-top:8px solid var(--unknown);
+          border-radius:10px; padding:.8rem 1rem; }
+  .node.ok { border-top-color: var(--ok); }  .node.bad { border-top-color: var(--bad); }  .node.warn { border-top-color: #d4a72c; }
+  .node b { display:block; font-size:1.1rem; }
+  .node small { color: var(--unknown); }
+  .state { margin-top:.5rem; font-size:1.25rem; font-weight:600; color: var(--unknown); }
+  .node.ok .state { color: var(--ok); }  .node.bad .state { color: var(--bad); }  .node.warn .state { color: var(--warn); }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:1rem; margin-bottom:1rem; }
+  button, input, select { font: inherit; padding:.45rem .8rem; border-radius:6px; border:1px solid var(--line); }
+  button { background:#f3f4f6; cursor:pointer; }  button:hover { background:#e5e7eb; }  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .msg { min-height:1.4em; margin:.6rem 0 0; color: var(--unknown); }
+  .scroll { max-height: 220px; overflow:auto; margin-top:.6rem; }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:.3rem .2rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { width:6.5rem; color: var(--unknown); font-variant-numeric: tabular-nums; }
+  .note { font-size:.85rem; color: var(--unknown); margin:.6rem 0 0; }
+  .flow + .note { margin-bottom: 1rem; }
+  #incident { font-size:1.1rem; margin:0; }
+  #incident p { margin:0 0 .4rem; }
+  a { color:#0969da; }
+  @media (max-width: 700px) { .flow { flex-direction:column; } .arrow { display:none; } .grid { grid-template-columns:1fr; } }
+</style>
 </head>
 <body>
-    <h1>n47 demo-app (web → api → db)</h1>
-    <p>Trang thử cho lab giám sát. Chỉ dùng trong lab.</p>
-    <button onclick="call('GET','/health')">Kiểm tra /health</button>
-    <button onclick="call('GET','/api/items')">Xem items</button>
-    <button onclick="call('POST','/api/items?name=web')">Thêm item</button>
-    <button onclick="call('POST','/api/load/cpu?seconds=30&amp;workers=1')">Tải CPU 30 giây</button>
-    <button onclick="call('POST','/api/load/db?rows=1000')">Ghi 1000 dòng</button>
-    <pre id="out">Bấm một nút.</pre>
+<main>
+  <h1>n47 demo-app</h1>
+  <p class="sub">Dịch vụ mẫu 3 tầng được giám sát trong lab. Chỉ dùng trong lab.</p>
+
+  <div id="banner" role="status">Đang kiểm tra…</div>
+
+  <div class="flow">
+    <div class="node" id="n-web"><b>Web</b><small>demo-web · host-01</small><div class="state">Không rõ</div></div>
+    <div class="arrow">→</div>
+    <div class="node" id="n-api"><b>API</b><small>demo-app · host-01</small><div class="state">Không rõ</div></div>
+    <div class="arrow">→</div>
+    <div class="node" id="n-db"><b>Database</b><small>demo-db · host-02</small><div class="state">Không rõ</div></div>
+  </div>
+  <p class="note">Tự kiểm tra <code>/health</code> mỗi 2 giây. <span id="last"></span></p>
+
+  <section>
+    <h2>Hệ thống giám sát kết luận</h2>
+    <div id="incident" role="status">Đang đọc…</div>
+    <p class="note">Lấy từ <code>/incidents</code> của backend. Xuất hiện trễ hơn trạng thái ở trên vì cảnh báo phải giữ đủ thời gian rồi mới được gửi.</p>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>Nhật ký trạng thái</h2>
+      <div class="scroll"><table><tbody id="log"></tbody></table></div>
+      <p class="note">Đây là những gì trang này thấy, không phải số đo phát hiện của hệ thống giám sát.</p>
+    </section>
+
+    <section>
+      <h2>Dữ liệu (đọc và ghi database)</h2>
+      <form class="row" id="add">
+        <input id="name" value="demo" maxlength="60" aria-label="Tên item">
+        <button>Thêm item</button>
+      </form>
+      <p class="msg" id="data-msg"></p>
+      <div class="scroll"><table><tbody id="items"></tbody></table></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Thử tải đọc/ghi database</h2>
+    <div class="row">
+      <select id="rows" aria-label="Mức tải">
+        <option value="60s">60 giây liên tục (xem trên Grafana)</option>
+        <option value="10000">10.000 dòng</option>
+        <option value="100000" selected>100.000 dòng</option>
+        <option value="500000">500.000 dòng</option>
+        <option value="1000000">1.000.000 dòng</option>
+      </select>
+      <button id="run-db">Chạy thử</button>
+      <button id="stop-db" disabled>Dừng</button>
+      <button id="clean-db">Xóa dữ liệu thử</button>
+    </div>
+    <p class="msg" id="db-msg" role="status"></p>
+    <p class="note">Mỗi lô ghi 10.000 dòng rồi đếm lại toàn bảng. Chế độ 60 giây ghi mỗi giây một lô và đọc liên tục, để thấy CPU của <code>n47-demo-db</code> tăng trên Grafana. Kết thúc thì đối chiếu số dòng trong database với số đã ghi.</p>
+  </section>
+
+  <section>
+    <h2>Màn hình giám sát</h2>
+    <div class="row">
+      <a href="http://localhost:3000" target="_blank" rel="noopener">Grafana</a> ·
+      <a href="http://localhost:9090/alerts" target="_blank" rel="noopener">Prometheus alerts</a> ·
+      <a href="http://localhost:9093" target="_blank" rel="noopener">Alertmanager</a> ·
+      <a href="http://localhost:8001/incidents?state=open" target="_blank" rel="noopener">Sự cố đang mở</a>
+    </div>
+    <p class="note">Các link chỉ mở được khi trình duyệt chạy trên VM1.</p>
+  </section>
+</main>
+
 <script>
-    async function call(method, url) {
-    const out = document.getElementById('out');
-    out.textContent = method + ' ' + url + ' ...';
-    try {
-        const r = await fetch(url, { method });
-        const t = await r.text();
-        out.textContent = method + ' ' + url + '\nHTTP ' + r.status + '\n' + t.slice(0, 2000);
-    } catch (e) {
-        out.textContent = method + ' ' + url + '\nLỗi: ' + e;
+const $ = id => document.getElementById(id);
+const TEXT = { ok: 'Hoạt động', bad: 'Lỗi', warn: 'Bị ảnh hưởng', unknown: 'Không rõ' };
+const clock = () => new Date().toLocaleTimeString('vi-VN', { hour12: false });
+let current = null, downSince = null;
+
+async function request(url, options = {}) {
+  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...options });
+  let body = null;
+  try { body = await r.json(); } catch (e) { /* nginx trả HTML khi api không phản hồi */ }
+  // Giờ của VM1 (nginx), để so với giờ backend ghi mà không phụ thuộc đồng hồ máy mở trình duyệt
+  return { status: r.status, ok: r.ok, body, now: Date.parse(r.headers.get('date')) || Date.now() };
+}
+
+// Suy ra trạng thái 3 tầng từ một lần gọi /health
+async function probe() {
+  try {
+    const r = await request('/health');
+    if (r.ok && r.body?.db === 'up')
+      return { web: 'ok', api: 'ok', db: 'ok', msg: 'Hệ thống hoạt động bình thường' };
+    if (r.body?.db === 'down')
+      return { web: 'warn', api: 'warn', db: 'bad', msg: 'Sự cố: API không kết nối được database' };
+    if (r.status === 502 || r.status === 504)
+      return { web: 'warn', api: 'bad', db: 'unknown', msg: 'Sự cố: API không phản hồi (HTTP ' + r.status + ')' };
+    return { web: 'warn', api: 'bad', db: 'unknown', msg: 'Sự cố: /health trả HTTP ' + r.status };
+  } catch (e) {
+    return { web: 'bad', api: 'unknown', db: 'unknown', msg: 'Sự cố: không gọi được web' };
+  }
+}
+
+function addRow(tbody, first, second) {
+  const tr = document.createElement('tr');
+  for (const value of [first, second]) {
+    const td = document.createElement('td');
+    td.textContent = value;          // không chèn HTML từ dữ liệu
+    tr.appendChild(td);
+  }
+  tbody.appendChild(tr);
+  return tr;
+}
+
+function show(s) {
+  const healthy = s.web === 'ok' && s.api === 'ok' && s.db === 'ok';
+  $('banner').textContent = s.msg;
+  $('banner').className = healthy ? 'ok' : 'bad';
+  for (const tier of ['web', 'api', 'db']) {
+    const node = $('n-' + tier);
+    node.className = 'node ' + s[tier];
+    node.querySelector('.state').textContent = TEXT[s[tier]];
+  }
+  $('last').textContent = 'Lần cuối: ' + clock();
+
+  if (s.msg !== current) {
+    let text = s.msg;
+    if (!healthy && downSince === null) downSince = Date.now();
+    if (healthy && downSince !== null) {
+      text += ' (phục hồi sau ' + Math.round((Date.now() - downSince) / 1000) + ' giây)';
+      downSince = null;
     }
+    const tr = addRow($('log'), clock(), text);
+    $('log').prepend(tr);
+    if (healthy && current !== null) loadItems();
+    current = s.msg;
+  }
+}
+
+async function poll() {
+  show(await probe());
+  setTimeout(poll, 2000);            // không gọi chồng khi /health chậm
+}
+
+async function loadItems() {
+  try {
+    const r = await request('/api/items');
+    if (!r.ok || !Array.isArray(r.body)) throw new Error('HTTP ' + r.status);
+    $('items').replaceChildren();
+    for (const [id, name] of r.body.slice(0, 10)) addRow($('items'), '#' + id, name);
+  } catch (e) {
+    $('items').replaceChildren();
+    addRow($('items'), '—', 'Không đọc được dữ liệu (' + e.message + ')');
+  }
+}
+
+async function post(url, target, success) {
+  $(target).textContent = 'Đang gửi…';
+  try {
+    const r = await request(url, { method: 'POST' });
+    $(target).textContent = r.ok ? success : 'Không thực hiện được (HTTP ' + r.status + ')';
+    return r.ok;
+  } catch (e) {
+    $(target).textContent = 'Không thực hiện được: ' + e.message;
+    return false;
+  }
+}
+
+$('add').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  if (!name) return;
+  if (await post('/api/items?name=' + encodeURIComponent(name), 'data-msg', 'Đã thêm "' + name + '"')) loadItems();
+});
+
+// Thử tải đọc/ghi: ghi từng lô, đọc lại sau mỗi lô, cuối cùng đối chiếu số dòng
+const BATCH = 10000;
+const num = n => Math.round(n).toLocaleString('vi-VN');
+let stopLoad = false;
+function setBusy(busy) {
+  for (const id of ['rows', 'run-db', 'clean-db']) $(id).disabled = busy;
+  $('stop-db').disabled = !busy;
+  stopLoad = false;
+}
+async function timed(url, method) {
+  const start = performance.now();
+  const r = await request(url, { method });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return { body: r.body, ms: performance.now() - start };
+}
+$('stop-db').addEventListener('click', () => { stopLoad = true; });
+
+$('run-db').addEventListener('click', async () => {
+  const timedMode = $('rows').value === '60s';
+  const target = timedMode ? Infinity : Number($('rows').value);
+  let written = 0, writeMs = 0, readMs = 0, reads = 0, total = 0;
+  setBusy(true);
+  $('db-msg').textContent = 'Đang bắt đầu…';
+  try {
+    const before = (await timed('/api/load/db', 'GET')).body.total;
+    const start = performance.now();
+    const elapsed = () => (performance.now() - start) / 1000;
+    while (written < target && !stopLoad && !(timedMode && elapsed() >= 60)) {
+      const nextWrite = performance.now() + 1000;
+      const w = await timed('/api/load/db?rows=' + BATCH, 'POST');
+      written += w.body.inserted; writeMs += w.ms;
+      do {
+        const r = await timed('/api/load/db', 'GET');
+        total = r.body.total; readMs += r.ms; reads++;
+      } while (timedMode && !stopLoad && performance.now() < nextWrite);
+      $('db-msg').textContent = 'Đã ghi ' + num(written) + (timedMode ?
+        ' dòng, đọc ' + num(reads) + ' lần, ' + num(Math.min(elapsed(), 60)) + ' / 60 giây' : ' / ' + num(target) + ' dòng');
     }
+    const match = total - before === written;
+    $('db-msg').textContent = (stopLoad ? 'Đã dừng. ' : 'Xong. ') + (reads === 0 ? 'Chưa ghi dòng nào.' :
+      'Ghi ' + num(written) + ' dòng (' + num(written / (writeMs / 1000)) + ' dòng/giây), đọc trung bình ' +
+      num(readMs / reads) + ' ms/lần. ' + (match ? 'Khớp: database tăng đúng ' + num(written) + ' dòng.' :
+      'KHÔNG khớp: database tăng ' + num(total - before) + ' dòng.'));
+  } catch (e) {
+    $('db-msg').textContent = 'Lỗi giữa chừng (' + e.message + '), đã xác nhận ghi ' + num(written) + ' dòng.';
+  }
+  setBusy(false);
+  loadItems();
+});
+
+$('clean-db').addEventListener('click', async () => {
+  let deleted = 0;
+  setBusy(true);
+  try {
+    while (!stopLoad) {
+      const n = (await timed('/api/load/db', 'DELETE')).body.deleted;
+      if (n === 0) break;
+      deleted += n;
+      $('db-msg').textContent = 'Đã xóa ' + num(deleted) + ' dòng thử…';
+    }
+    $('db-msg').textContent = 'Đã xóa ' + num(deleted) + ' dòng thử. Item tự thêm vẫn còn.';
+  } catch (e) {
+    $('db-msg').textContent = 'Lỗi khi xóa (' + e.message + '), đã xóa ' + num(deleted) + ' dòng.';
+  }
+  setBusy(false);
+  loadItems();
+});
+// Sự cố do backend gom từ cảnh báo của Alertmanager.
+// Cảnh báo liên quan có thể tới trễ hơn một nhịp quét 15 giây và làm đổi nguyên nhân gốc,
+// nên chỉ coi là kết luận khi đã 20 giây không có cảnh báo mới.
+const SETTLE_MS = 20000;
+const nameOf = entity => entity.split(':').slice(1).join(':');
+async function pollIncidents() {
+  let lines;
+  try {
+    const r = await request('/incidents?state=open');
+    if (!r.ok || !Array.isArray(r.body)) throw new Error('HTTP ' + r.status);
+    lines = r.body.map(i => {
+      const count = i.alert_ids.length + ' cảnh báo gom thành sự cố #' + i.incident_id;
+      const settling = r.now - Date.parse(i.updated_at) < SETTLE_MS;
+      const root = i.root_candidate ? (settling ? 'gốc tạm thời: ' : 'nguyên nhân gốc: ') + nameOf(i.root_candidate) : 'chưa xác định được một nguyên nhân gốc';
+      const hit = i.affected_observed.length ? 'ảnh hưởng: ' + i.affected_observed.join(', ') : 'chưa thấy dịch vụ khác bị ảnh hưởng';
+      return count + ' · ' + root + ' · ' + hit + (settling ? ' (đang chờ thêm cảnh báo)' : '');
+    });
+    if (!lines.length) lines = ['Không có sự cố đang mở'];
+  } catch (e) {
+    lines = ['Không đọc được backend giám sát (' + e.message + ')'];
+  }
+  $('incident').replaceChildren(...lines.map(text => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    return p;
+  }));
+  setTimeout(pollIncidents, 3000);
+}
+
+loadItems();
+poll();
+pollIncidents();
 </script>
 </body>
 </html>

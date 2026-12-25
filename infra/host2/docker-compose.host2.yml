@@ -1,4 +1,4 @@
-# Host thứ hai (T27): chỉ chạy Node Exporter, Prometheus ở VM 1 thu metric từ đây.
+# Host thứ hai (T27): demo-db, Node Exporter, cAdvisor, Watchdog. Prometheus ở VM1 thu metric từ đây.
 # Chỉ dùng trong lab (mạng NAT của VMware), không dùng credential sản xuất.
 name: n47-host2
 

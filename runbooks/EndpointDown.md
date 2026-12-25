@@ -12,7 +12,7 @@ Các endpoint được giám sát trên VM1 (`host-01`):
 **Lưu ý về phạm vi triển khai:**
 - Probe `/metrics` hiện chưa triển khai.
 - API `GET /incidents` đã có bản 1 (T56): `curl -s localhost:8001/incidents` trên VM1.
-- Chức năng tương quan nhiều cảnh báo thành một incident, xác định dịch vụ gốc (ví dụ `demo-db`), đã có bản 1 và đã qua kiểm thử tự động, nhưng chưa nghiệm thu trên lab; vẫn phải kiểm tra trực tiếp.
+- Chức năng tương quan nhiều cảnh báo thành một incident, xác định dịch vụ gốc (ví dụ `demo-db`), đã có bản 1 và đã qua kiểm thử tự động, và một lượt S3 trên lab (`docs/evidence/t56-s3-*`); lỗi từ `demo-db` (S6) chưa có minh chứng trên lab, vẫn phải kiểm tra trực tiếp.
 
 ## 2. Kiểm tra nhanh (Triage)
 

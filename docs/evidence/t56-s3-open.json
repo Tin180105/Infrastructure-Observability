@@ -1,0 +1,38 @@
+[
+    {
+        "incident_id": 5,
+        "state": "open",
+        "confidence": "high",
+        "opened_at": "2026-12-24T16:33:03.747Z",
+        "updated_at": "2026-12-24T16:33:18.743Z",
+        "resolved_at": null,
+        "alert_ids": [
+            5,
+            6
+        ],
+        "root_candidate": "service:demo-app",
+        "roots": [
+            {
+                "alert_id": 6,
+                "alertname": "EndpointDown",
+                "entity": "service:demo-app",
+                "kind": "service_down"
+            }
+        ],
+        "explained": [
+            {
+                "alert_id": 5,
+                "alertname": "EndpointDown",
+                "entity": "service:demo-web",
+                "kind": "service_down",
+                "rule": "R1",
+                "by": "service:demo-app"
+            }
+        ],
+        "affected_observed": [
+            "demo-web"
+        ],
+        "affected_potential": [],
+        "hints": []
+    }
+]
