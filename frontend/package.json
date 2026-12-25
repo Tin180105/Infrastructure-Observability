@@ -1,0 +1,9 @@
+{
+  "name": "ims-console",
+  "private": true,
+  "description": "Giao diện giám sát lab N4.7. Không có thư viện ngoài, không có bước build.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

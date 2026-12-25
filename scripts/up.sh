@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dựng lab N4.7. Chạy từ bất kỳ thư mục nào trong repo.
 #
-#   ./scripts/up.sh          VM1 (host-01): Prometheus, Grafana, Alertmanager, backend, demo-app, demo-web
+#   ./scripts/up.sh          VM1 (host-01): Prometheus, Grafana, Alertmanager, backend, giao diện, demo-app, demo-web
 #   ./scripts/up.sh host2    VM2 (host-02): demo-db, node-exporter, cadvisor, watchdog
 #   ./scripts/up.sh all      Chạy trên VM1: dựng VM2 qua SSH rồi dựng VM1 (cần VM2_SSH trong .env)
 #
@@ -56,6 +56,7 @@ up_host1() {
   wait_http  http://127.0.0.1:8001/health      backend      || fail=1
   wait_reply http://127.0.0.1:8000/health      demo-app     || fail=1
   wait_reply http://127.0.0.1:8081/            demo-web     || fail=1
+  wait_http  http://127.0.0.1:8082/healthz     console      || fail=1
 
   if (( fail == 0 )); then
     log "Chờ Prometheus scrape (20 giây), rồi kiểm target"
@@ -64,6 +65,7 @@ up_host1() {
   fi
 
   log "Địa chỉ (trên VM1, hoặc qua SSH tunnel)"
+  echo "  Giao diện    http://localhost:8082"
   echo "  Grafana      http://localhost:3000  (admin, mật khẩu trong .env)"
   echo "  Prometheus   http://localhost:9090"
   echo "  Alertmanager http://localhost:9093"

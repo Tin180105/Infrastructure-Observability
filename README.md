@@ -93,6 +93,7 @@ Sau khi `git pull`, gỡ rồi dựng lại (`./scripts/down.sh`, `./scripts/up.
 
 | Dịch vụ | Địa chỉ | Ghi chú |
 |---|---|---|
+| Giao diện giám sát | http://localhost:8082 | Trạng thái chung, máy, dịch vụ, số đo, sự cố, cảnh báo. Chỉ xem. Xem [frontend/README.md](frontend/README.md) |
 | Trang demo | http://localhost:8081 | Trạng thái Web, API, Database; sự cố do backend kết luận; thử tải đọc/ghi |
 | Grafana | http://localhost:3000/d/n47-host-overview | admin / admin-lab (xem .env). Dashboard nằm trong thư mục "N4.7" |
 | Prometheus | http://localhost:9090 | Trang Status > Targets: các job phải UP. Trang Alerts: xem luật |

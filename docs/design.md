@@ -248,6 +248,7 @@ Các cổng được ánh xạ trên cấu hình Compose chính:
 | demo-app | 8000 |
 | demo-web | 8081 |
 | IMS Backend | 8001 |
+| Giao diện giám sát (console) | 8082 |
 
 Các cổng trong bảng trên được bind vào `127.0.0.1` theo cấu hình Compose chính. Cổng của dịch vụ trên VM2 được khai báo riêng trong `infra/host2/docker-compose.host2.yml`.
 
