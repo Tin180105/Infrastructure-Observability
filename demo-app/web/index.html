@@ -122,7 +122,8 @@ async function request(url, options = {}) {
   const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...options });
   let body = null;
   try { body = await r.json(); } catch (e) { /* nginx trả HTML khi api không phản hồi */ }
-  return { status: r.status, ok: r.ok, body };
+  // Giờ của VM1 (nginx), để so với giờ backend ghi mà không phụ thuộc đồng hồ máy mở trình duyệt
+  return { status: r.status, ok: r.ok, body, now: Date.parse(r.headers.get('date')) || Date.now() };
 }
 
 // Suy ra trạng thái 3 tầng từ một lần gọi /health
@@ -280,7 +281,10 @@ $('clean-db').addEventListener('click', async () => {
   setBusy(false);
   loadItems();
 });
-// Sự cố do backend gom từ cảnh báo của Alertmanager
+// Sự cố do backend gom từ cảnh báo của Alertmanager.
+// Cảnh báo liên quan có thể tới trễ hơn một nhịp quét 15 giây và làm đổi nguyên nhân gốc,
+// nên chỉ coi là kết luận khi đã 20 giây không có cảnh báo mới.
+const SETTLE_MS = 20000;
 const nameOf = entity => entity.split(':').slice(1).join(':');
 async function pollIncidents() {
   let lines;
@@ -289,9 +293,10 @@ async function pollIncidents() {
     if (!r.ok || !Array.isArray(r.body)) throw new Error('HTTP ' + r.status);
     lines = r.body.map(i => {
       const count = i.alert_ids.length + ' cảnh báo gom thành sự cố #' + i.incident_id;
-      const root = i.root_candidate ? 'nguyên nhân gốc: ' + nameOf(i.root_candidate) : 'chưa xác định được một nguyên nhân gốc';
+      const settling = r.now - Date.parse(i.updated_at) < SETTLE_MS;
+      const root = i.root_candidate ? (settling ? 'gốc tạm thời: ' : 'nguyên nhân gốc: ') + nameOf(i.root_candidate) : 'chưa xác định được một nguyên nhân gốc';
       const hit = i.affected_observed.length ? 'ảnh hưởng: ' + i.affected_observed.join(', ') : 'chưa thấy dịch vụ khác bị ảnh hưởng';
-      return count + ' · ' + root + ' · ' + hit;
+      return count + ' · ' + root + ' · ' + hit + (settling ? ' (đang chờ thêm cảnh báo)' : '');
     });
     if (!lines.length) lines = ['Không có sự cố đang mở'];
   } catch (e) {

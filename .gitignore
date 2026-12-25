@@ -9,3 +9,5 @@ data/baseline/raw_*.csv
 .pytest_cache/
 *.db
 backend/data/
+data/raw/
+logs/

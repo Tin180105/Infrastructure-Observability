@@ -16,7 +16,7 @@
 
 ## 2. Lab minh họa: Prometheus và các thành phần giám sát
 
-Lab của nhóm triển khai trên 2 máy ảo (VM), với tổng cộng 12 target được cấu hình giám sát. Trên `host-01` triển khai các thành phần giám sát cùng `demo-web` và `demo-app`; `demo-db` chạy trên `host-02`.
+Lab của nhóm triển khai trên 2 máy ảo (VM), với tổng cộng 13 target được cấu hình giám sát. Trên `host-01` triển khai các thành phần giám sát cùng `demo-web` và `demo-app`; `demo-db` chạy trên `host-02`.
 
 Luồng nghiệp vụ đi từ `demo-web` đến `demo-app` trên `host-01`, sau đó `demo-app` kết nối `demo-db` trên `host-02`. Prometheus thu thập metric từ các target; Grafana hiển thị dữ liệu giám sát.
 

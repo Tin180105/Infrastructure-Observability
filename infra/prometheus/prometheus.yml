@@ -6,8 +6,8 @@
 #   zone-a / rack-03 / host-02       : node-exporter, cadvisor, demo-db
 #
 # monitoring-01 và host-01 là hai host LOGIC, thực tế cùng chạy trên VM1.
-# host-02 là VM2: 192.168.109.50. Nếu VM2 đổi IP, sửa 3 chỗ trong file này
-# (node, cadvisor, blackbox-tcp) và DEMO_DB_HOST trong .env.
+# host-02 là VM2. Tên này khai trong extra_hosts của docker-compose.yml, IP lấy từ
+# DEMO_DB_HOST trong .env. VM2 đổi IP thì chỉ sửa .env rồi chạy lại ./scripts/up.sh.
 
 global:
   scrape_interval: 15s
@@ -47,14 +47,14 @@ scrape_configs:
     static_configs:
       - targets: ["node-exporter:9100"]
         labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: node-exporter, tier: infrastructure}
-      - targets: ["192.168.109.50:9100"]
+      - targets: ["host-02:9100"]
         labels: {env: lab, zone: zone-a, rack: rack-03, host: host-02, service: node-exporter, tier: infrastructure}
 
   - job_name: cadvisor
     static_configs:
       - targets: ["cadvisor:8080"]
         labels: {env: lab, zone: zone-a, rack: rack-02, host: host-01, service: cadvisor, tier: container}
-      - targets: ["192.168.109.50:8080"]
+      - targets: ["host-02:8080"]
         labels: {env: lab, zone: zone-a, rack: rack-03, host: host-02, service: cadvisor, tier: container}
     # Gán lại service/tier theo tên container (chỉ áp dụng cho metric có nhãn name)
     metric_relabel_configs:
@@ -120,7 +120,7 @@ scrape_configs:
     params:
       module: [tcp_connect]
     static_configs:
-      - targets: ["192.168.109.50:5432"]
+      - targets: ["host-02:5432"]
         labels: {env: lab, zone: zone-a, rack: rack-03, host: host-02, service: demo-db, tier: database}
     relabel_configs:
       - source_labels: [__address__]
