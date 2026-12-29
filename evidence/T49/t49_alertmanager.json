@@ -1,0 +1,172 @@
+[
+    {
+        "annotations": {
+            "description": "Target 192.168.109.50:9100 c\u1ee7a job node kh\u00f4ng scrape \u0111\u01b0\u1ee3c.",
+            "runbook_url": "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/ExporterDown.md",
+            "summary": "M\u1ea5t k\u1ebft n\u1ed1i metric: node"
+        },
+        "endsAt": "2026-12-21T13:38:29.727Z",
+        "fingerprint": "2a22a677bf9cee6a",
+        "receivers": [
+            {
+                "name": "default"
+            }
+        ],
+        "startsAt": "2026-12-21T13:15:44.727Z",
+        "status": {
+            "inhibitedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-21T13:34:30.499Z",
+        "generatorURL": "http://fe0c21c7b080:9090/graph?g0.expr=up+%3D%3D+0&g0.tab=1",
+        "labels": {
+            "alertname": "ExporterDown",
+            "env": "lab",
+            "host": "host-02",
+            "instance": "192.168.109.50:9100",
+            "job": "node",
+            "rack": "rack-03",
+            "service": "node-exporter",
+            "severity": "critical",
+            "tier": "infrastructure",
+            "zone": "zone-a"
+        }
+    },
+    {
+        "annotations": {
+            "description": "Blackbox kh\u00f4ng truy c\u1eadp \u0111\u01b0\u1ee3c 192.168.109.50:5432 trong h\u01a1n 30 gi\u00e2y.",
+            "runbook_url": "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md",
+            "summary": "Endpoint kh\u00f4ng ph\u1ea3n h\u1ed3i: 192.168.109.50:5432"
+        },
+        "endsAt": "2026-12-21T13:38:53.731Z",
+        "fingerprint": "2bbc4476187461a6",
+        "receivers": [
+            {
+                "name": "default"
+            }
+        ],
+        "startsAt": "2026-12-21T13:14:53.731Z",
+        "status": {
+            "inhibitedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-21T13:34:54.501Z",
+        "generatorURL": "http://fe0c21c7b080:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+        "labels": {
+            "alertname": "EndpointDown",
+            "env": "lab",
+            "host": "host-02",
+            "instance": "192.168.109.50:5432",
+            "job": "blackbox-tcp",
+            "rack": "rack-03",
+            "service": "demo-db",
+            "severity": "critical",
+            "tier": "database",
+            "zone": "zone-a"
+        }
+    },
+    {
+        "annotations": {
+            "description": "Blackbox kh\u00f4ng truy c\u1eadp \u0111\u01b0\u1ee3c http://demo-app:8000/health trong h\u01a1n 30 gi\u00e2y.",
+            "runbook_url": "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md",
+            "summary": "Endpoint kh\u00f4ng ph\u1ea3n h\u1ed3i: http://demo-app:8000/health"
+        },
+        "endsAt": "2026-12-21T13:39:08.731Z",
+        "fingerprint": "36baa23508d411c9",
+        "receivers": [
+            {
+                "name": "default"
+            }
+        ],
+        "startsAt": "2026-12-21T13:35:08.731Z",
+        "status": {
+            "inhibitedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-21T13:35:09.503Z",
+        "generatorURL": "http://fe0c21c7b080:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+        "labels": {
+            "alertname": "EndpointDown",
+            "env": "lab",
+            "host": "host-01",
+            "instance": "http://demo-app:8000/health",
+            "job": "blackbox-http",
+            "rack": "rack-02",
+            "service": "demo-app",
+            "severity": "critical",
+            "tier": "application",
+            "zone": "zone-a"
+        }
+    },
+    {
+        "annotations": {
+            "description": "Blackbox kh\u00f4ng truy c\u1eadp \u0111\u01b0\u1ee3c http://demo-web/health trong h\u01a1n 30 gi\u00e2y.",
+            "runbook_url": "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/EndpointDown.md",
+            "summary": "Endpoint kh\u00f4ng ph\u1ea3n h\u1ed3i: http://demo-web/health"
+        },
+        "endsAt": "2026-12-21T13:39:08.731Z",
+        "fingerprint": "3906060c8120fbbd",
+        "receivers": [
+            {
+                "name": "default"
+            }
+        ],
+        "startsAt": "2026-12-21T13:35:08.731Z",
+        "status": {
+            "inhibitedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-21T13:35:09.503Z",
+        "generatorURL": "http://fe0c21c7b080:9090/graph?g0.expr=probe_success+%3D%3D+0&g0.tab=1",
+        "labels": {
+            "alertname": "EndpointDown",
+            "env": "lab",
+            "host": "host-01",
+            "instance": "http://demo-web/health",
+            "job": "blackbox-http",
+            "rack": "rack-02",
+            "service": "demo-web",
+            "severity": "critical",
+            "tier": "web",
+            "zone": "zone-a"
+        }
+    },
+    {
+        "annotations": {
+            "description": "Target 192.168.109.50:8080 c\u1ee7a job cadvisor kh\u00f4ng scrape \u0111\u01b0\u1ee3c.",
+            "runbook_url": "https://github.com/Tin180105/Infrastructure-Observability/blob/main/runbooks/ExporterDown.md",
+            "summary": "M\u1ea5t k\u1ebft n\u1ed1i metric: cadvisor"
+        },
+        "endsAt": "2026-12-21T13:38:29.727Z",
+        "fingerprint": "8ef00aa8d2a0aeda",
+        "receivers": [
+            {
+                "name": "default"
+            }
+        ],
+        "startsAt": "2026-12-21T13:15:44.727Z",
+        "status": {
+            "inhibitedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-21T13:34:30.499Z",
+        "generatorURL": "http://fe0c21c7b080:9090/graph?g0.expr=up+%3D%3D+0&g0.tab=1",
+        "labels": {
+            "alertname": "ExporterDown",
+            "env": "lab",
+            "host": "host-02",
+            "instance": "192.168.109.50:8080",
+            "job": "cadvisor",
+            "rack": "rack-03",
+            "service": "cadvisor",
+            "severity": "critical",
+            "tier": "container",
+            "zone": "zone-a"
+        }
+    }
+]
