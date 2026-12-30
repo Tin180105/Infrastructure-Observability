@@ -1,0 +1,46 @@
+{
+  "step_seconds": 30,
+  "max_age_seconds": 60,
+  "window": 60,
+  "min_valid_fraction": 0.8,
+  "z_threshold": 3.0,
+  "mad_threshold": 3.8,
+  "train_fraction": 0.6,
+  "validation_fraction": 0.2,
+  "metrics": {
+    "cpu_usage": {
+      "unit": "%",
+      "epsilon": 1.0,
+      "min": 0,
+      "max": 100,
+      "static_upper": 90,
+      "query": "100 * (1 - avg by (job, instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])))",
+      "freshness_query": "min by (job, instance) (timestamp(node_cpu_seconds_total{mode=\"idle\"}))"
+    },
+    "ram_usage": {
+      "unit": "%",
+      "epsilon": 1.0,
+      "min": 0,
+      "max": 100,
+      "static_upper": 90,
+      "query": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+      "freshness_query": "timestamp(node_memory_MemAvailable_bytes)"
+    },
+    "disk_available": {
+      "unit": "%",
+      "epsilon": 1.0,
+      "min": 0,
+      "max": 100,
+      "static_lower": 10,
+      "query": "100 * node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}",
+      "freshness_query": "timestamp(node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"})"
+    },
+    "network_receive": {
+      "unit": "byte/s",
+      "epsilon": 1000.0,
+      "min": 0,
+      "query": "sum by (job, instance) (rate(node_network_receive_bytes_total{device!=\"lo\"}[2m]))",
+      "freshness_query": "min by (job, instance) (timestamp(node_network_receive_bytes_total{device!=\"lo\"}))"
+    }
+  }
+}

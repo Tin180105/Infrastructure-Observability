@@ -1,0 +1,21 @@
+event_id,scenario_id,series_id,start_utc,end_utc,anomaly_label,incident_label,evidence,run_id
+cpu_usage-1,VALIDATION_UNDER,demo-host/cpu_usage,2026-12-24 15:21:30+00:00,2026-12-24 15:29:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+cpu_usage-2,VALIDATION_HIGH,demo-host/cpu_usage,2026-12-24 17:31:00+00:00,2026-12-24 17:42:00+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+cpu_usage-3,TEST_DEVIATION,demo-host/cpu_usage,2026-12-24 19:55:00+00:00,2026-12-24 20:04:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+cpu_usage-4,TEST_HIGH,demo-host/cpu_usage,2026-12-24 21:21:30+00:00,2026-12-24 21:32:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+cpu_usage-5,TEST_SPIKE,demo-host/cpu_usage,2026-12-24 23:02:00+00:00,2026-12-24 23:03:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+ram_usage-1,VALIDATION_UNDER,demo-host/ram_usage,2026-12-24 15:21:30+00:00,2026-12-24 15:29:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+ram_usage-2,VALIDATION_HIGH,demo-host/ram_usage,2026-12-24 17:31:00+00:00,2026-12-24 17:42:00+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+ram_usage-3,TEST_DEVIATION,demo-host/ram_usage,2026-12-24 19:55:00+00:00,2026-12-24 20:04:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+ram_usage-4,TEST_HIGH,demo-host/ram_usage,2026-12-24 21:21:30+00:00,2026-12-24 21:32:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+ram_usage-5,TEST_SPIKE,demo-host/ram_usage,2026-12-24 23:02:00+00:00,2026-12-24 23:03:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+disk_available-1,VALIDATION_UNDER,demo-host/disk_available,2026-12-24 15:21:30+00:00,2026-12-24 15:29:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+disk_available-2,VALIDATION_HIGH,demo-host/disk_available,2026-12-24 17:31:00+00:00,2026-12-24 17:42:00+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+disk_available-3,TEST_DEVIATION,demo-host/disk_available,2026-12-24 19:55:00+00:00,2026-12-24 20:04:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+disk_available-4,TEST_HIGH,demo-host/disk_available,2026-12-24 21:21:30+00:00,2026-12-24 21:32:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+disk_available-5,TEST_SPIKE,demo-host/disk_available,2026-12-24 23:02:00+00:00,2026-12-24 23:03:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+network_receive-1,VALIDATION_UNDER,demo-host/network_receive,2026-12-24 15:21:30+00:00,2026-12-24 15:29:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+network_receive-2,VALIDATION_HIGH,demo-host/network_receive,2026-12-24 17:31:00+00:00,2026-12-24 17:42:00+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+network_receive-3,TEST_DEVIATION,demo-host/network_receive,2026-12-24 19:55:00+00:00,2026-12-24 20:04:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+network_receive-4,TEST_HIGH,demo-host/network_receive,2026-12-24 21:21:30+00:00,2026-12-24 21:32:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42
+network_receive-5,TEST_SPIKE,demo-host/network_receive,2026-12-24 23:02:00+00:00,2026-12-24 23:03:30+00:00,1,,Synthetic injection; not a lab incident,demo-seed42

@@ -1,0 +1,19 @@
+test_both_detect_under_static (test_prototype.CoreTests.test_both_detect_under_static) ... ok
+test_duplicate_rejected (test_prototype.CoreTests.test_duplicate_rejected) ... ok
+test_future_cannot_change_past (test_prototype.CoreTests.test_future_cannot_change_past) ... ok
+test_gap_splits_event (test_prototype.CoreTests.test_gap_splits_event) ... ok
+test_historical_missing_fraction (test_prototype.CoreTests.test_historical_missing_fraction) ... ok
+test_missing_stale_unknown_not_normal (test_prototype.CoreTests.test_missing_stale_unknown_not_normal) ... ok
+test_missing_timestamp_restored (test_prototype.CoreTests.test_missing_timestamp_restored) ... ok
+test_no_labels_no_precision (test_prototype.CoreTests.test_no_labels_no_precision) ... ok
+test_warmup_has_no_label (test_prototype.CoreTests.test_warmup_has_no_label) ... ok
+test_zero_scale_finite (test_prototype.CoreTests.test_zero_scale_finite) ... ok
+test_empty_prometheus_does_not_generate_demo (test_prototype.PrometheusTests.test_empty_prometheus_does_not_generate_demo) ... ok
+test_request_and_matrix (test_prototype.PrometheusTests.test_request_and_matrix) ... ok
+test_stale_and_missing_prometheus (test_prototype.PrometheusTests.test_stale_and_missing_prometheus) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.533s
+
+OK
+Collected 4 rows. Entirely absent metrics: none

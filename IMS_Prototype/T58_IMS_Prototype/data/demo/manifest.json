@@ -1,0 +1,10 @@
+{
+  "source_type": "SYNTHETIC_DEMO",
+  "seed": 42,
+  "step_seconds": 30,
+  "start_utc": "2026-12-24 00:00:00+00:00",
+  "end_utc": "2026-12-24 23:59:30+00:00",
+  "metrics_sha256": "aa18006b5a17703dc67034a52806eda633d05db6f4d6c6fc374c08545bae531f",
+  "events_sha256": "dee470e447df095de7e2dbedf826cdab2dbccf5a29239394be0495b3e9482a9e",
+  "warning": "Synthetic data. Not measured lab evidence."
+}

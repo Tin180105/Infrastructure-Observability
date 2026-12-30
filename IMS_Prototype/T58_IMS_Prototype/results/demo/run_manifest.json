@@ -1,0 +1,43 @@
+{
+  "run_id": "T58-20261229T084908600498Z",
+  "dataset_id": "SYNTHETIC_DEMO",
+  "metrics_sha256": "aa18006b5a17703dc67034a52806eda633d05db6f4d6c6fc374c08545bae531f",
+  "events_sha256": "dee470e447df095de7e2dbedf826cdab2dbccf5a29239394be0495b3e9482a9e",
+  "config_sha256": "e327bd9db59bbd4895e92023eac1a4035f8d701020a6ba1c64651f9f77c36f79",
+  "step_seconds": 30,
+  "start_utc": "2026-12-24 00:00:00+00:00",
+  "end_utc": "2026-12-24 23:59:30+00:00",
+  "runtime": {
+    "python": "3.14.6",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+  },
+  "train_end_exclusive": "2026-12-24 14:24:00+00:00",
+  "validation_end_exclusive": "2026-12-24 19:12:00+00:00",
+  "baseline": [
+    {
+      "series_id": "demo-host/cpu_usage",
+      "train_valid_points": 1728,
+      "initial_history_eligible": true
+    },
+    {
+      "series_id": "demo-host/disk_available",
+      "train_valid_points": 1728,
+      "initial_history_eligible": true
+    },
+    {
+      "series_id": "demo-host/network_receive",
+      "train_valid_points": 1728,
+      "initial_history_eligible": true
+    },
+    {
+      "series_id": "demo-host/ram_usage",
+      "train_valid_points": 1728,
+      "initial_history_eligible": true
+    }
+  ],
+  "parameter_policy": "Fixed T39 proposed defaults; no tuning on test; causal rolling update with past valid samples.",
+  "labels": "User-supplied complete event log",
+  "source_type": "SYNTHETIC_DEMO",
+  "warning": "Synthetic demo only; not Lab evidence"
+}
