@@ -133,9 +133,12 @@ services:
     environment:
       DB_PATH: /data/lab.db
       TOPOLOGY_PATH: /config/topology.yml
+      RULES_DIR: /prometheus-rules
+      PROMETHEUS_URL: http://prometheus:9090
     volumes:
       - backend-data:/data
       - ./infra/topology.yml:/config/topology.yml:ro
+      - ./infra/prometheus/rules:/prometheus-rules
     ports:
       - "127.0.0.1:8001:8000"
 

@@ -22,10 +22,13 @@ export function appServices(topology) {
     .map(([name]) => name);
 }
 
-/** Thứ tự máy cố định để mỗi máy giữ một màu: máy thường trước, máy giám sát sau. */
+/** Thứ tự máy: máy mới đăng ký (custom) lên đầu, các máy mặc định giữ thứ tự cố định (máy thường trước, máy giám sát sau). */
 export function hostOrder(topology) {
-  return Object.keys(topology.hosts).sort((a, b) =>
+  const keys = Object.keys(topology.hosts);
+  const custom = keys.filter((k) => topology.hosts[k]?.custom);
+  const core = keys.filter((k) => !topology.hosts[k]?.custom).sort((a, b) =>
     Number(Boolean(topology.hosts[a].monitoring)) - Number(Boolean(topology.hosts[b].monitoring)) || a.localeCompare(b));
+  return [...custom, ...core];
 }
 
 /**

@@ -58,6 +58,16 @@ test('thứ tự máy cố định để mỗi máy giữ một màu; máy logic
   assert.deepEqual(hostOrder(topology), ['host-01', 'host-02', 'monitoring-01']);
   assert.deepEqual(sharesMachineWith(topology, 'monitoring-01'), ['host-01']);
   assert.deepEqual(sharesMachineWith(topology, 'host-02'), []);
+
+  const withCustom = {
+    ...topology,
+    hosts: {
+      'host-04': { zone: 'zone-a', rack: 'rack-05', vm: 'vm4', custom: true },
+      'host-03': { zone: 'zone-a', rack: 'rack-04', vm: 'vm3', custom: true },
+      ...topology.hosts,
+    },
+  };
+  assert.deepEqual(hostOrder(withCustom), ['host-04', 'host-03', 'host-01', 'host-02', 'monitoring-01']);
 });
 
 test('mất backend thì dựng tạm danh sách máy từ target, không bịa quan hệ phụ thuộc', () => {

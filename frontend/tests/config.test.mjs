@@ -52,13 +52,14 @@ test('danh mục số đo: mã không trùng, đủ trường, lọc theo máy t
   assert.ok(probeStrip({ host: 'a"b', step: 15 }).includes('host="a\\"b"')); // nhãn lạ phải được thoát ký tự
 });
 
-test('nginx chỉ mở đường đọc, và mở đủ đường mà giao diện gọi', () => {
+test('nginx chỉ mở đường đọc cho Prometheus/Alertmanager, và mở đủ đường RBAC/backend mà giao diện gọi', () => {
   const nginx = read('../nginx.conf');
-  const patterns = [...nginx.matchAll(/location ~ (\S+) \{\s*limit_except GET \{ deny all; \}/g)].map((m) => new RegExp(m[1]));
+  const getPatterns = [...nginx.matchAll(/location ~ (\S+) \{\s*limit_except GET \{ deny all; \}/g)].map((m) => new RegExp(m[1]));
+  const rbacPatterns = [...nginx.matchAll(/location ~ (\S+) \{\s*limit_except GET POST PATCH DELETE \{ deny all; \}/g)].map((m) => new RegExp(m[1]));
   const exact = [...nginx.matchAll(/location = (\/api\/\S+) \{\s*limit_except GET \{ deny all; \}/g)].map((m) => m[1]);
   const proxied = (nginx.match(/proxy_pass /g) || []).length;
-  assert.equal(proxied, patterns.length + exact.length, 'có proxy_pass không bị giới hạn GET');
-  const allowed = (path) => exact.includes(path) || patterns.some((p) => p.test(path));
+  assert.equal(proxied, getPatterns.length + rbacPatterns.length + exact.length, 'có proxy_pass không có limit_except');
+  const allowed = (path) => exact.includes(path) || getPatterns.some((p) => p.test(path)) || rbacPatterns.some((p) => p.test(path));
 
   const api = read('../public/js/api.js');
   const bases = Object.fromEntries([...api.matchAll(/(\w+): \{ name: '[^']+', base: '([^']+)' \}/g)].map((m) => [m[1], m[2]]));

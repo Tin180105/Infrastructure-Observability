@@ -1,241 +1,160 @@
-// Tổng quan: câu kết luận và chuỗi phụ thuộc ở trên, rồi tài nguyên, container, endpoint, diễn biến.
+// Tổng quan hạ tầng (Ảnh 1): 4 thẻ KPI, 2 biểu đồ CPU/RAM & Disk/Network, 3 bảng Trạng thái máy chủ / Dịch vụ / Incident gần đây + tóm tắt sự cố trực tiếp.
 
-import { health, query, queryRange } from '../api.js';
-import { NOW, chart, containerLabel, probeStrip, serviceOfContainer, splitThreshold } from '../catalog.js';
-import { change, latest } from '../charts/data.js';
-import { gauge, meter, mirrorSpark, spark, strip } from '../charts/small.js';
-import { hostColor } from '../colors.js';
+import { health, query } from '../api.js';
+import { NOW, chart } from '../catalog.js';
+import { lineChart } from '../charts/line.js';
 import { h, render, renderIfChanged } from '../dom.js';
-import { dateTime, dayTime, duration, parseTime, text } from '../format.js';
+import { dateTime, duration, text } from '../format.js';
 import { levelMark } from '../icons.js';
-import { live, ruleThreshold } from '../live.js';
-import { alertTitle, appServices, serviceWord, WORD_LEVEL } from '../model.js';
+import { live } from '../live.js';
+import { hostOrder, serviceWord, WORD_LEVEL } from '../model.js';
 import { href, state } from '../state.js';
 import { liveBlock, whenReady } from '../ui/block.js';
-import { dependencyMap } from '../ui/depmap.js';
-import { loadChart, metricChart, whyNotApplicable } from '../ui/metric.js';
-import { empty, hostTag, liveCell, phrase } from '../ui/parts.js';
+import { loadChart } from '../ui/metric.js';
+import { cell, dataTable, hostTag, kpiCard, pill } from '../ui/parts.js';
 
 export default function overview(ctx) {
   const root = h('div', { class: 'page' });
   whenReady(ctx, () => {
-    render(root, hero(ctx), resources(ctx), lists(ctx), charts(ctx));
+    const headBadge = h('div');
+    const kpis = h('div', { class: 'kpi-grid' });
+    const alertBanner = h('div');
+
+    const cpuRamChart = lineChart({ unit: 'percent', max: 100, height: 215, label: 'CPU và RAM theo máy' });
+    const diskChart = lineChart({ unit: 'percent', max: 100, height: 215, label: 'Dung lượng đĩa đã dùng (%)' });
+    const cpuRamEmpty = h('p', { class: 'note', hidden: true }, 'Chưa có số đo CPU / RAM từ Node Exporter.');
+    const diskEmpty = h('p', { class: 'note', hidden: true }, 'Chưa có số đo ổ đĩa từ Node Exporter.');
+
+    const chartsBoard = h('div', { class: 'board' },
+      cell('CPU / RAM', { span: 6, iconName: 'metric', action: h('a', { class: 'more-link', href: href('/so-do') }, 'Chi tiết') }, cpuRamEmpty, cpuRamChart.el),
+      cell('Disk (%)', { span: 6, iconName: 'host', action: h('a', { class: 'more-link', href: href('/may-chu') }, 'Xem máy chủ') }, diskEmpty, diskChart.el));
+
+    const hostTable = dataTable([
+      { key: 'host', label: 'Máy chủ', cell: (r) => hostTag(r.host) },
+      { key: 'status', label: 'Trạng thái', cell: (r) => pill(r.tone, r.label) },
+      { key: 'uptime', label: 'Uptime', num: true, cell: (r) => (r.uptime === null ? '–' : duration(r.uptime)) },
+    ], { rowKey: (r) => r.host });
+
+    const serviceTable = dataTable([
+      { key: 'service', label: 'Dịch vụ', cell: (r) => h('a', { href: href(`/dich-vu/${r.service}`) }, h('strong', null, r.service)) },
+      { key: 'status', label: 'Trạng thái', cell: (r) => pill(r.tone, r.label) },
+      { key: 'latency', label: 'Độ trễ', num: true, cell: (r) => (r.up ? text('seconds', r.latency) : '–') },
+    ], { rowKey: (r) => r.service });
+
+    const incidentTable = dataTable([
+      { key: 'id', label: '#', cell: (r) => h('a', { href: href(`/su-co/${r.incident_id}`) }, `#${r.incident_id}`), width: '42px' },
+      { key: 'title', label: 'Đối tượng', cell: (r) => h('a', { href: href(`/su-co/${r.incident_id}`) }, r.roots?.[0]?.entity?.split(':')[1] || r.title) },
+      { key: 'state', label: 'Trạng thái', cell: (r) => pill(r.state === 'open' ? (r.severity === 'critical' ? 'crit' : 'warn') : 'ok', r.state === 'open' ? 'Đang mở' : 'Phục hồi') },
+      { key: 'time', label: 'Ngày', num: true, cell: (r) => dateTime(r.openedAt, state.utc).slice(0, 5) },
+    ], { rowKey: (r) => r.incident_id });
+
+    const tablesBoard = h('div', { class: 'board' },
+      cell('Trạng thái máy chủ', { span: 4, iconName: 'host', action: h('a', { class: 'more-link', href: href('/may-chu') }, 'Tất cả') }, hostTable.el),
+      cell('Dịch vụ', { span: 4, iconName: 'service', action: h('a', { class: 'more-link', href: href('/dich-vu') }, 'Tất cả') }, serviceTable.el),
+      cell('Incident gần đây', { span: 4, iconName: 'incident', action: h('a', { class: 'more-link', href: href('/su-co') }, 'Xem sự cố') }, incidentTable.el));
+
+    let uptimes = [];
+    const drawLive = () => {
+      const { topology, hosts, targets, rules, alerts, incidents, summary } = live;
+      const realHosts = topology ? hostOrder(topology).filter((name) => !topology.hosts[name].monitoring) : [];
+      const liveHosts = realHosts.filter((name) => hosts.get(name)?.reachable).length;
+      const targetsUp = (targets || []).filter((t) => t.health === 'up').length;
+      const totalTargets = (targets || []).length;
+      const ruleCount = rules.reduce((n, g) => n + g.rules.length, 0);
+      const firingCount = alerts.filter((a) => a.state === 'firing' && a.labels.alertname !== 'Watchdog').length;
+
+      renderIfChanged(headBadge, [summary.level, health.prometheus.ok], () =>
+        pill(health.prometheus.ok === false ? 'crit' : summary.level === 'ok' ? 'ok' : summary.level === 'critical' ? 'crit' : 'warn',
+          health.prometheus.ok === false ? 'MẤT PROMETHEUS' : firingCount ? `${firingCount} CẢNH BÁO ĐANG CHÁY` : 'DỮ LIỆU THẬT LAB N4.7'));
+
+      render(kpis,
+        kpiCard({ title: 'Máy chủ', sub: 'quy mô Lab N4.7', value: `${liveHosts}/${realHosts.length || 2}`, iconName: 'host', tone: liveHosts === realHosts.length && realHosts.length ? 'ok' : 'warn', to: href('/may-chu') }),
+        kpiCard({ title: 'Target giám sát', sub: `${targetsUp} UP / ${Math.max(0, totalTargets - targetsUp)} DOWN`, value: `${totalTargets || 0}`, iconName: 'target', tone: targetsUp === totalTargets && totalTargets ? 'teal' : 'warn', to: href('/tu-giam-sat') }),
+        kpiCard({ title: 'Luật cảnh báo', sub: `${firingCount} đang kích hoạt`, value: `${ruleCount || 0}`, iconName: 'alert', tone: firingCount ? 'warn' : 'ok', to: href('/canh-bao') }),
+        kpiCard({ title: 'Runbook & Sự cố', sub: `${(incidents || []).filter((i) => i.state === 'open').length} sự cố đang mở`, value: '6', iconName: 'book', tone: 'teal', to: href('/su-co') }));
+
+      if (summary.level !== 'ok' && summary.headline) {
+        renderIfChanged(alertBanner, [summary.level, summary.headline, summary.link], () =>
+          h('div', { class: `callout ${summary.level === 'critical' ? 'crit' : 'warn'}` },
+            levelMark(summary.level, 18),
+            h('span', { style: { flex: '1' } }, h('strong', null, summary.headline), summary.detail ? ` — ${summary.detail}` : ''),
+            summary.link ? h('a', { class: 'btn', href: href(summary.link) }, 'Mở chi tiết') : null));
+      } else {
+        render(alertBanner, null);
+      }
+
+      const hostRows = realHosts.map((name) => {
+        const hs = hosts.get(name);
+        const up = hs?.reachable === true;
+        return {
+          host: name,
+          tone: hs?.reachable === true ? 'ok' : hs?.reachable === false ? 'crit' : 'neutral',
+          label: up ? 'UP' : hs?.reachable === false ? 'DOWN' : 'No Data',
+          uptime: uptimes.find((r) => r.labels.host === name)?.value ?? null,
+        };
+      });
+      hostTable.update(hostRows);
+
+      const srvRows = [...live.services.values()].filter((s) => s.host && (!state.host || s.host === state.host));
+      serviceTable.update(srvRows.map((s) => {
+        const w = serviceWord(s);
+        const lvl = WORD_LEVEL[w];
+        return {
+          ...s,
+          tone: lvl === 'ok' ? 'ok' : lvl === 'critical' ? 'crit' : lvl === 'warning' ? 'warn' : 'neutral',
+          label: s.up === true ? 'UP' : s.up === false ? 'DOWN' : 'No Data',
+        };
+      }));
+
+      incidentTable.update((incidents || []).slice(0, 5));
+    };
+
+    liveBlock(ctx, chartsBoard, {
+      async load(win, signal) {
+        const scope = { host: state.host };
+        const [cpu, mem, disk, up] = await Promise.all([
+          ...['cpu', 'memory', 'disk'].map((id) => loadChart(chart(id), scope, win, signal)),
+          query(NOW.uptime, { signal }).catch(() => []),
+        ]);
+        uptimes = up;
+        return { cpu, mem, disk };
+      },
+      draw(data, win) {
+        const cpuMemSeries = [
+          ...data.cpu.series.map((s) => ({ ...s, key: `cpu:${s.key}`, name: `${s.host} – CPU`, dashed: false })),
+          ...data.mem.series.map((s) => ({ ...s, key: `mem:${s.key}`, name: `${s.host} – RAM`, dashed: true })),
+        ];
+        cpuRamEmpty.hidden = cpuMemSeries.length > 0;
+        cpuRamChart.el.hidden = cpuMemSeries.length === 0;
+        if (cpuMemSeries.length) {
+          cpuRamChart.update({ series: cpuMemSeries, ...win, utc: state.utc, refs: [{ value: 80, label: '80%' }] });
+        }
+
+        const diskSeries = data.disk.series.slice(0, 4).map((s) => ({
+          ...s,
+          key: `disk:${s.key}`,
+          name: `${s.host} (${s.name.slice(s.host.length + 1)})`,
+          dashed: false,
+        }));
+        diskEmpty.hidden = diskSeries.length > 0;
+        diskChart.el.hidden = diskSeries.length === 0;
+        if (diskSeries.length) {
+          diskChart.update({ series: diskSeries, ...win, utc: state.utc, refs: [{ value: 85, label: '85%' }] });
+        }
+
+        drawLive();
+      },
+    });
+
+    ctx.onLive(drawLive);
+    render(root,
+      h('div', { class: 'page-head' },
+        h('div', null, h('h2', null, 'Tổng quan hạ tầng'), h('p', null, 'Toàn cảnh máy chủ, tài nguyên, dịch vụ 3 tầng và sự cố trong Lab N4.7.')),
+        headBadge),
+      alertBanner,
+      kpis,
+      chartsBoard,
+      tablesBoard);
   });
   return root;
 }
-
-// ---------- Câu kết luận và chuỗi phụ thuộc ----------
-
-function hero(ctx) {
-  const headline = h('h2', { class: 'headline', 'aria-live': 'polite' });
-  const detail = h('p', { class: 'headline-detail' });
-  const mark = h('div', { class: 'headline-mark' });
-  const action = h('div', { class: 'headline-action' });
-  const facts = h('ul', { class: 'facts' });
-  const box = h('div', { class: 'cell span-5 verdict' }, h('div', { class: 'verdict-main' }, mark, h('div', null, headline, detail, action)), facts);
-  const map = dependencyMap(ctx);
-  const caption = h('p', { class: 'note' });
-  const chain = h('div', { class: 'cell span-7 chain' }, h('header', { class: 'cell-head' }, h('h3', null, 'Chuỗi phụ thuộc của ứng dụng'), h('a', { class: 'more-link', href: href('/phu-thuoc') }, 'Toàn bộ sơ đồ')), map.el, caption);
-
-  ctx.onLive(() => {
-    const { summary, topology, services } = live;
-    box.dataset.level = summary.level;
-    renderIfChanged(headline, summary.headline, () => phrase(summary.headline));
-    detail.textContent = summary.detail;
-    renderIfChanged(mark, summary.level, () => levelMark(summary.level, 26));
-    renderIfChanged(action, summary.link, () => (summary.link
-      ? h('a', { class: 'btn', href: href(summary.link) }, summary.link.startsWith('/su-co/') ? 'Mở sự cố' : 'Xem chi tiết') : null));
-    renderIfChanged(facts, factList(), () => factList().map(([level, value, label]) => h('li', { class: level }, h('b', null, value), h('span', null, label))));
-
-    // Mất Prometheus thì sơ đồ và số target, endpoint là của lần đọc cuối: làm mờ, không để trông như đang tốt.
-    const old = health.prometheus.ok === false;
-    map.el.classList.toggle('old', old);
-    facts.classList.toggle('old', old);
-    if (topology) {
-      map.update({ topology, services, names: appServices(topology) });
-      const carrying = [...services.values()].some((s) => s.role === 'affected');
-      caption.textContent = old ? 'Sơ đồ đang giữ trạng thái của lần đọc cuối, có thể không còn đúng.' : topology.fallback
-        ? 'Không đọc được topology từ backend nên chưa vẽ được quan hệ phụ thuộc.'
-        : carrying ? 'Dây sáng đi theo chiều lỗi lan, từ gốc nghi ngờ tới dịch vụ bị ảnh hưởng.'
-          : 'Mũi tên trỏ tới dịch vụ mà nó cần. Số là thời gian phản hồi lần thử gần nhất.';
-    }
-  });
-  return h('div', { class: 'board' }, box, chain);
-}
-
-function factList() {
-  const { targets, services, watchdog } = live;
-  const up = (targets || []).filter((t) => t.health === 'up').length;
-  const answering = [...services.values()].filter((s) => s.up).length;
-  return [
-    targets ? [up === targets.length ? '' : 'bad', `${up}/${targets.length}`, 'target có số đo'] : ['unknown', '–', 'target, chưa đọc được'],
-    services.size ? [answering === services.size ? '' : 'bad', `${answering}/${services.size}`, 'endpoint phản hồi'] : ['unknown', '–', 'endpoint, chưa đọc được'],
-    !watchdog ? ['unknown', '–', 'Watchdog, chưa đọc được']
-      : watchdog.state === 'up' ? ['', duration(watchdog.seconds_since_last), 'từ tín hiệu Watchdog gần nhất']
-        : ['bad', watchdog.state === 'down' ? 'Mất' : 'Đang chờ', 'tín hiệu Watchdog trên VM2'],
-  ];
-}
-
-// ---------- CPU, RAM, đĩa, lưu lượng ----------
-
-function resources(ctx) {
-  const cpu = liveCell('CPU', { span: 3 });
-  const memory = liveCell('RAM', { span: 3 });
-  const disk = liveCell('Ổ đĩa', { span: 3, action: h('a', { class: 'more-link', href: href('/so-do') }, 'Mọi số đo') });
-  const flow = liveCell('Lưu lượng', { span: 3 });
-  const board = h('div', { class: 'board' }, cpu.el, memory.el, disk.el, flow.el);
-
-  liveBlock(ctx, board, {
-    async load(win, signal) {
-      const scope = { host: state.host };
-      if (whyNotApplicable(chart('cpu'), state.host)) return null;
-      const [c, m, d, n, io, size] = await Promise.all([
-        ...['cpu', 'memory', 'disk', 'network', 'disk-io'].map((id) => loadChart(chart(id), scope, win, signal)),
-        query(NOW.diskSize, { signal }),
-      ]);
-      return { cpu: c.series, memory: m.series, disk: d.series, network: n.series, io: io.series, size };
-    },
-    draw(data, win) {
-      if (!data) {
-        const why = whyNotApplicable(chart('cpu'), state.host);
-        for (const c of [cpu, memory, disk, flow]) render(c.body, h('p', { class: 'note' }, why));
-        return;
-      }
-      render(cpu.body, gaugeWithRows(data.cpu, win, 'CPU', 'HostHighCpu'));
-      render(memory.body, gaugeWithRows(data.memory, win, 'RAM', 'HostHighMemory'));
-      render(disk.body, diskRows(data, win));
-      render(flow.body, flowRows('Mạng', data.network, win, ['nhận', 'gửi']), flowRows('Đọc ghi đĩa', data.io, win, ['đọc', 'ghi']));
-    },
-  });
-  return board;
-}
-
-function gaugeWithRows(series, win, label, rule) {
-  const threshold = ruleThreshold(rule, splitThreshold);
-  const items = series.map((x) => ({ name: x.name, value: latest(x.points, win), color: x.color }));
-  return [
-    gauge({ items, threshold, label }),
-    h('div', { class: 'rows' }, series.map((x) => {
-      const delta = change(x.points);
-      return h('div', { class: 'row-host' }, hostTag(x.host),
-        spark({ ...win, points: x.points, color: x.color, max: 100, width: 90, height: 22, label: `${label} ${x.name}` }),
-        h('b', { class: 'num' }, text('percent', latest(x.points, win))),
-        h('span', { class: 'muted num', title: 'So với đầu khoảng đang xem' }, delta === null ? '' : `${delta >= 0 ? '+' : '−'}${text('percent', Math.abs(delta)).replace('%', '')}`));
-    })),
-  ];
-}
-
-function diskRows({ disk, size }, win) {
-  const threshold = ruleThreshold('HostDiskAlmostFull', splitThreshold);
-  const sizes = new Map(size.map((x) => [`${x.labels.host} ${x.labels.mountpoint}`, x.value]));
-  const rows = disk.map((x) => ({ ...x, value: latest(x.points, win), mount: x.name.slice(x.host.length + 1), total: sizes.get(x.name) }))
-    .filter((x) => x.value !== null).sort((a, b) => b.value - a.value);
-  if (!rows.length) return empty('Không có số đo ổ đĩa', 'Kiểm Node Exporter ở trang Tự giám sát.');
-  return h('div', { class: 'meter-list' }, rows.slice(0, 5).map((r) => h('div', { class: 'meter-row' },
-    h('div', { class: 'meter-top' }, hostTag(r.host), h('span', { class: 'mount' }, r.mount), h('b', { class: 'num' }, text('percent', r.value))),
-    meter({ value: r.value, color: hostColor(r.host), threshold }),
-    h('div', { class: 'muted small' }, r.total ? `${text('bytes', (r.total * r.value) / 100)} trên ${text('bytes', r.total)}` : null))),
-  rows.length > 5 ? h('p', { class: 'muted small' }, `và ${rows.length - 5} điểm gắn khác`) : null,
-  h('p', { class: 'muted small' }, threshold === null ? null : `Vạch đứng: ngưỡng cảnh báo ${threshold}%`));
-}
-
-function flowRows(title, series, win, words) {
-  const hosts = [...new Set(series.map((x) => x.host))].sort();
-  return h('div', { class: 'flow' }, h('h4', null, title), hosts.map((host) => {
-    const up = series.find((x) => x.host === host && x.side === 'up');
-    const down = series.find((x) => x.host === host && x.side === 'down');
-    return h('div', { class: 'flow-row' }, hostTag(host),
-      mirrorSpark({ ...win, up: up?.points || [], down: down?.points || [], color: hostColor(host), label: `${title} ${host}` }),
-      h('div', { class: 'flow-values' },
-        h('span', null, h('small', { class: 'muted' }, words[0]), ' ', h('b', null, text('Bps', up ? latest(up.points, win) : null))),
-        h('span', null, h('small', { class: 'muted' }, words[1]), ' ', h('b', null, text('Bps', down ? latest(down.points, win) : null)))));
-  }));
-}
-
-// ---------- Danh sách xếp hạng ----------
-
-function lists(ctx) {
-  const cpu = liveCell('Container dùng CPU nhiều nhất', { span: 3 });
-  const memory = liveCell('Container dùng RAM nhiều nhất', { span: 3 });
-  const endpoints = liveCell('Endpoint', { span: 3, action: h('a', { class: 'more-link', href: href('/dich-vu') }, 'Tất cả dịch vụ') });
-  const events = liveCell('Diễn biến gần đây', { span: 3, className: 'keep', action: h('a', { class: 'more-link', href: href('/canh-bao/lich-su') }, 'Lịch sử') });
-  const board = h('div', { class: 'board' }, cpu.el, memory.el, endpoints.el, events.el);
-
-  // Dải lên/xuống đọc mỗi 15 giây, còn trạng thái đọc mỗi 5 giây: vẽ lại khi trạng thái đổi,
-  // để danh sách này không nói khác sơ đồ phụ thuộc ở trên.
-  let strips = null;
-  const drawEndpoints = () => {
-    if (strips) renderIfChanged(endpoints.body, [strips.stripWin, state.host, state.utc, [...live.services.values()]], () => endpointList(strips));
-  };
-  ctx.onLive(drawEndpoints);
-
-  liveBlock(ctx, board, {
-    async load(win, signal) {
-      const scope = { host: state.host };
-      const stripStep = Math.max(win.step, Math.ceil((win.end - win.start) / 30 / 15) * 15);
-      const end = Math.floor(win.end / stripStep) * stripStep;
-      const stripWin = { start: end - stripStep * 30, end, step: stripStep };
-      const [c, m, up] = await Promise.all([
-        loadChart(chart('container-cpu'), scope, win, signal),
-        loadChart(chart('container-memory'), scope, win, signal),
-        queryRange(probeStrip({ host: state.host, step: stripStep }), { ...stripWin, start: stripWin.start + stripStep }, { signal }),
-      ]);
-      return { cpu: c.series, memory: m.series, strips: up, stripWin };
-    },
-    draw(data, win) {
-      render(cpu.body, ranking(data.cpu, 'percent', win));
-      render(memory.body, ranking(data.memory, 'bytes', win));
-      strips = data;
-      drawEndpoints();
-    },
-  });
-
-  ctx.onLive(() => {
-    const items = recentEvents();
-    renderIfChanged(events.body, [items, state.utc], () => (live.history === null
-      ? empty('Chưa đọc được lịch sử', 'Backend không trả lời. Kiểm: docker compose ps backend')
-      : items.length ? h('ol', { class: 'events' }, items.map((e) => h('li', null,
-        h('time', { title: dateTime(e.at, state.utc) }, dayTime(e.at, Date.now(), state.utc)), levelMark(e.level),
-        h('span', null, e.done ? 'Đã hết: ' : null, phrase(e.title)))))
-        : empty('Chưa có cảnh báo nào', 'Khi có cảnh báo, thời điểm bật và hết sẽ hiện ở đây.')));
-  });
-  return board;
-}
-
-function ranking(series, unit, win) {
-  const rows = series.map((x) => ({ ...x, value: latest(x.points, win) })).filter((x) => x.value !== null).sort((a, b) => b.value - a.value).slice(0, 7);
-  if (!rows.length) return empty('Không có số đo container', 'Kiểm cAdvisor ở trang Tự giám sát.');
-  const top = Math.max(rows[0].value, 1e-9);
-  return h('ol', { class: 'ranking' }, rows.map((r) => h('li', null,
-    h('a', { href: href(`/dich-vu/${serviceOfContainer(r.name)}`), 'data-key': `rank-${unit}-${r.name}` }, containerLabel(r.name)),
-    h('b', { class: 'num' }, text(unit, r.value)),
-    h('i', { class: 'bar', style: { width: `${(r.value / top) * 100}%`, '--c': hostColor(r.host) } }))));
-}
-
-function endpointList({ strips, stripWin }) {
-  const rows = [...live.services.values()].filter((s) => s.host && (!state.host || s.host === state.host));
-  if (!rows.length) return empty('Không có endpoint', state.host ? `Không có endpoint nào được thử trên ${state.host}.` : null);
-  return h('ul', { class: 'endpoints' }, rows.map((r) => {
-    const points = strips.find((x) => x.labels.service === r.service)?.points || [];
-    const level = WORD_LEVEL[serviceWord(r)];
-    return h('li', null,
-      h('a', { href: href(`/dich-vu/${r.service}`), 'data-key': `ep-${r.service}` }, levelMark(level), r.service),
-      h('b', { class: 'num' }, r.up === false ? 'Không phản hồi' : text('seconds', r.latency)),
-      strip({ points, ...stripWin, utc: state.utc, label: r.service }));
-  }), h('li', { class: 'muted small' }, `Mỗi vạch: ${duration(stripWin.step)}`));
-}
-
-/** Mỗi đợt cảnh báo cho hai mốc: lúc kích hoạt và lúc hết. */
-function recentEvents() {
-  return (live.history || []).filter((r) => !state.host || r.host === state.host).flatMap((r) => {
-    const title = alertTitle(r.labels);
-    const events = [{ at: parseTime(r.starts_at), level: r.severity === 'critical' ? 'critical' : 'warning', title, done: false }];
-    if (r.status === 'resolved') events.push({ at: parseTime(r.ends_at) ?? parseTime(r.t_resolved), level: 'ok', title, done: true });
-    return events;
-  }).sort((a, b) => b.at - a.at).slice(0, 7);
-}
-
-// ---------- Biểu đồ ----------
-
-const charts = (ctx) => h('div', { class: 'board' },
-  ['cpu', 'memory', 'network', 'latency'].map((id) => metricChart(ctx, chart(id), { span: 6, lazy: true })));

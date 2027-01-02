@@ -7,9 +7,14 @@ import { live } from '../live.js';
 import { href } from '../state.js';
 
 const PAGES = [
-  ['/', 'Tổng quan', 'overview'], ['/may-chu', 'Máy chủ', 'host'], ['/dich-vu', 'Dịch vụ', 'service'], ['/so-do', 'Số đo', 'metric'],
-  ['/truy-van', 'Truy vấn PromQL', 'query'], ['/su-co', 'Sự cố', 'incident'], ['/canh-bao', 'Cảnh báo đang kích hoạt', 'alert'],
-  ['/canh-bao/lich-su', 'Lịch sử cảnh báo', 'alert'], ['/canh-bao/luat', 'Luật cảnh báo', 'alert'], ['/phu-thuoc', 'Phụ thuộc', 'topology'], ['/tu-giam-sat', 'Tự giám sát', 'stack'],
+  ['/', 'Tổng quan', 'overview'], ['/may-chu', 'Máy chủ', 'host'], ['/may-chu/dang-ky', 'Đăng ký host', 'host'], ['/dich-vu', 'Dịch vụ & Container', 'service'],
+  ['/canh-bao', 'Cảnh báo đang kích hoạt', 'alert'], ['/canh-bao/lich-su', 'Lịch sử cảnh báo', 'alert'], ['/canh-bao/luat', 'Luật cảnh báo', 'alert'], ['/canh-bao/luat/them', 'Thêm luật cảnh báo', 'alert'],
+  ['/su-co', 'Sự cố', 'incident'], ['/phu-thuoc', 'Topology hạ tầng', 'topology'],
+  ['/bat-thuong', 'Phát hiện bất thường', 'anomaly'], ['/tu-giam-sat', 'Sức khỏe IMS', 'stack'],
+  ['/quan-tri/nguoi-dung', 'Người dùng', 'users'], ['/quan-tri/cau-hinh', 'Cấu hình hệ thống', 'settings'],
+  ['/quan-tri/telegram', 'Thông báo Telegram', 'telegram'], ['/quan-tri/nhat-ky', 'Nhật ký hoạt động', 'audit'],
+  ['/so-do', 'Số đo chi tiết', 'metric'], ['/truy-van', 'Truy vấn PromQL', 'query'],
+  ['/ho-so', 'Hồ sơ cá nhân', 'user'],
 ];
 
 /** Bỏ dấu để gõ "su co" vẫn ra "Sự cố". */

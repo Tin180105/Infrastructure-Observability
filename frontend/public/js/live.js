@@ -85,6 +85,25 @@ async function loop() {
   timer = setTimeout(loop, FAST_MS);
 }
 
+export async function refreshRulesNow() {
+  const fresh = await settled(api.rules());
+  if (fresh) {
+    live.rules = fresh;
+    for (const fn of [...listeners]) fn(live);
+  }
+  return fresh;
+}
+
+export async function refreshTopologyNow() {
+  const fresh = await settled(api.topology());
+  if (fresh) {
+    live.topology = fresh;
+    live.hosts = model.hostStates({ topology: live.topology, targets: live.targets, incidents: live.incidents });
+    for (const fn of [...listeners]) fn(live);
+  }
+  return fresh;
+}
+
 export function startLive() {
   loop();
   // Quay lại tab sau một lúc thì đọc ngay, không chờ hết nhịp (trình duyệt làm chậm tab nền).

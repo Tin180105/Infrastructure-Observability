@@ -12,7 +12,7 @@ export const state = {
   to: null,
   paused: false,       // người xem bấm tạm dừng
   utc: false,
-  theme: 'dark',
+  theme: 'light',
   q: '',               // câu PromQL, chỉ dùng ở trang Truy vấn
 };
 
@@ -91,7 +91,7 @@ export function setDisplay(patch) {
 
 export function startState() {
   Object.assign(state, readHash(), {
-    theme: store.get('ims.theme') === 'light' ? 'light' : 'dark',
+    theme: store.get('ims.theme') === 'dark' ? 'dark' : 'light',
     utc: store.get('ims.utc') === '1',
   });
   addEventListener('hashchange', () => apply(readHash()));
