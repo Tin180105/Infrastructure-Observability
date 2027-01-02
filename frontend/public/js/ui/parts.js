@@ -1,4 +1,4 @@
-// Các mảnh dùng lại ở nhiều trang: ô trong bảng thiết bị, nhãn trạng thái, bảng số, thông báo rỗng.
+// Các mảnh dùng lại ở nhiều trang: ô trong bảng thiết bị, nhãn trạng thái, thẻ KPI, bảng số, thông báo rỗng.
 
 import { h, render } from '../dom.js';
 import { icon, levelMark } from '../icons.js';
@@ -7,9 +7,9 @@ import { SERVICE_WORDS, WORD_LEVEL } from '../model.js';
 import { href } from '../state.js';
 
 /** Một ô trong khối .board. span: số cột trên lưới 12 cột. */
-export function cell(title, { span = 12, action = null, note = null, className = '' } = {}, ...body) {
+export function cell(title, { span = 12, action = null, note = null, className = '', iconName = null } = {}, ...body) {
   return h('section', { class: `cell span-${span} ${className}` },
-    title ? h('header', { class: 'cell-head' }, h('h3', null, title), action) : null,
+    title ? h('header', { class: 'cell-head' }, h('h3', null, iconName ? icon(iconName, 17) : null, title), action) : null,
     note ? h('p', { class: 'note' }, note) : null, body);
 }
 
@@ -20,6 +20,33 @@ export function liveCell(title, options, className = '') {
 }
 
 export const pageHead = (title, intro, ...extra) => h('div', { class: 'page-head' }, h('div', null, h('h2', null, title), intro ? h('p', null, intro) : null), extra);
+
+/** Thẻ KPI hàng đầu theo chuẩn giao diện IMS. */
+export function kpiCard({ title, sub = null, value = '–', iconName = 'overview', tone = 'teal', to = null }) {
+  const tag = to ? 'a' : 'div';
+  return h(tag, { class: 'kpi-card', 'data-tone': tone, href: to || null },
+    h('div', { class: 'kpi-icon' }, icon(iconName, 22)),
+    h('div', { class: 'kpi-meta' }, h('div', { class: 'kpi-title' }, title), sub ? h('div', { class: 'kpi-sub' }, sub) : null),
+    h('div', { class: 'kpi-value' }, String(value)));
+}
+
+/** Nhãn pill trạng thái gọn gàng (UP / DOWN / Warning / Critical / Neutral). */
+export const pill = (tone, label) => h('span', { class: `pill ${tone}` }, label);
+
+/** Thanh tab gạch chân chuẩn. items: [[key, hrefOrOnclick, label, count?]] */
+export function tabsBar(items, activeKey) {
+  return h('nav', { class: 'ims-tabs', 'aria-label': 'Chuyển mục' }, items.map(([key, action, label, count]) => {
+    const isFn = typeof action === 'function';
+    return h(isFn ? 'button' : 'a', {
+      type: isFn ? 'button' : null,
+      href: isFn ? null : action,
+      'data-key': `tab-${key}`,
+      'aria-current': !isFn && key === activeKey ? 'page' : null,
+      'aria-pressed': isFn ? String(key === activeKey) : null,
+      onclick: isFn ? action : null,
+    }, label, count !== undefined && count !== null ? h('span', { class: 'tab-count' }, String(count)) : null);
+  }));
+}
 
 /** Câu tiêu đề: không ngắt dòng giữa tên dịch vụ (demo-web) hay giữa một từ ghép (phản hồi). */
 export const phrase = (value) => value.split(/([^\s,]*-[^\s,]+|phản hồi|số đo|kéo theo|liên lạc|ổ đĩa|cảnh báo|trạng thái)/i)
@@ -47,7 +74,7 @@ export const externalLink = (url, label) => h('a', { href: url, target: '_blank'
  * Bảng có sắp xếp. columns: [{ key, label, num, sort(row), cell(row), width }]
  * Trả { el, update(rows) }. Giữ nguyên cách sắp khi cập nhật.
  */
-export function dataTable(columns, { sortKey = null, descending = true, rowKey, rowClass = null, emptyState = null } = {}) {
+export function dataTable(columns, { sortKey = null, descending = true, rowKey, rowClass = null, emptyState = null, onRowClick = null } = {}) {
   let current = [];
   let sort = { key: sortKey, desc: descending };
   const el = h('div', { class: 'table-scroll' });
@@ -70,8 +97,11 @@ export function dataTable(columns, { sortKey = null, descending = true, rowKey, 
         type: 'button', 'data-key': `sort-${c.key}`,
         onclick: () => { sort = { key: c.key, desc: sort.key === c.key ? !sort.desc : Boolean(c.num) }; draw(); },
       }, c.label, sort.key === c.key ? h('i', { class: `sort ${sort.desc ? 'desc' : 'asc'}` }, icon('down', 12)) : null) : c.label)))),
-      h('tbody', null, rows.map((row) => h('tr', { 'data-row': rowKey?.(row), class: rowClass?.(row) },
-        columns.map((c) => h('td', { class: c.num ? 'num' : null }, c.cell(row))))))));
+      h('tbody', null, rows.map((row) => h('tr', {
+        'data-row': rowKey?.(row),
+        class: [rowClass?.(row), onRowClick ? 'is-clickable' : null].filter(Boolean).join(' ') || null,
+        onclick: onRowClick ? (e) => { if (!e.target.closest('a,button')) onRowClick(row); } : null,
+      }, columns.map((c) => h('td', { class: c.num ? 'num' : null }, c.cell(row))))))));
   }
   return { el, update(rows) { current = rows; draw(); } };
 }

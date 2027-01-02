@@ -1,4 +1,5 @@
-// Chạy trước khi vẽ trang, để người chọn nền sáng không thấy nền tối lóe lên lúc mở.
+// Chạy trước khi vẽ trang: mặc định nền sáng (phong cách IMS N4.7); giữ nền tối nếu người dùng đã chọn.
 try {
-  if (localStorage.getItem('ims.theme') === 'light') document.documentElement.dataset.theme = 'light';
-} catch { /* trình duyệt chặn lưu: dùng nền tối mặc định */ }
+  const saved = localStorage.getItem('ims.theme');
+  document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+} catch { /* trình duyệt chặn lưu: dùng nền sáng mặc định */ }

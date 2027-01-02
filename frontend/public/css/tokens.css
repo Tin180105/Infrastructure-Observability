@@ -1,6 +1,6 @@
 /* Màu, chữ, khoảng cách. Mọi màu của giao diện khai báo ở đây.
-   Nguyên tắc: đỏ và vàng CHỈ dùng khi có vấn đề; mỗi máy giữ một màu riêng (h1..h4).
-   Bộ h1..h3 đã kiểm bằng công cụ: phân biệt được với người mù màu đỏ/lục và đủ tương phản trên cả hai nền. */
+   Giao diện IMS: Sidebar Navy (#0b2234) + Accent Teal (#0d9488) + Nền sáng sạch (#f1f5f9).
+   Nguyên tắc: đỏ và vàng CHỈ dùng khi có vấn đề; mỗi máy giữ một màu riêng (h1..h4). */
 
 @font-face {
   font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
@@ -14,72 +14,98 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --plane: #0b1f27;      /* nền trang */
-  --panel: #112c35;      /* mặt thiết bị */
-  --raised: #193b46;     /* rê chuột, bảng mở ra */
-  --sunken: #0d252e;     /* ô nhập, rãnh của thanh mức */
-  --line: #1f424d;       /* khe giữa các ô */
-  --line-strong: #356271;
+  --plane: #f1f5f9;
+  --panel: #ffffff;
+  --raised: #f8fafc;
+  --sunken: #f1f5f9;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
 
-  --ink: #e6f0f1;
-  --ink-2: #a9c0c6;
-  --ink-3: #8dabb3;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #64748b;
 
-  --h1: #3b93f7;         /* host-01 */
-  --h2: #c65cbf;         /* host-02 */
-  --h3: #19b79e;         /* monitoring-01 */
-  --h4: #9887ef;
-  --h0: #5f7f89;         /* phần nền, không phải trọng tâm */
+  --nav-bg: #0b2234;
+  --nav-bg-2: #081a28;
+  --nav-line: rgb(255 255 255 / 0.1);
+  --nav-ink: #cbd5e1;
+  --nav-muted: #849bb0;
 
-  --ok: #4cc38a;
-  --warn: #f5b51b;
-  --crit: #f0524f;
-  --ok-ink: #74d8a7;
-  --warn-ink: #ffcb4d;
-  --crit-ink: #ff948e;
-  --crit-wash: rgb(240 82 79 / 0.15);
-  --warn-wash: rgb(245 181 27 / 0.13);
+  --accent: #0d9488;
+  --accent-strong: #0f766e;
+  --accent-soft: #ccfbf1;
+  --accent-wash: rgb(13 148 136 / 0.1);
+
+  --h1: #0f766e;         /* host-01 */
+  --h2: #0284c7;         /* host-02 */
+  --h3: #6366f1;         /* monitoring-01 */
+  --h4: #8b5cf6;
+  --h0: #94a3b8;
+
+  --ok: #16a34a;
+  --warn: #d97706;
+  --crit: #dc2626;
+  --ok-ink: #15803d;
+  --warn-ink: #b45309;
+  --crit-ink: #b91c1c;
+  --ok-wash: #dcfce7;
+  --crit-wash: #fee2e2;
+  --warn-wash: #fef3c7;
   --on-crit: #ffffff;
 
-  --focus: #9ad8f0;
-  --shadow: 0 12px 32px rgb(2 12 16 / 0.55);
+  --focus: #0d9488;
+  --card-shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow: 0 12px 32px rgb(15 23 42 / 0.16);
 
   --font: Archivo, "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-  --plane: #e4ecee;
-  --panel: #ffffff;
-  --raised: #eef4f5;
-  --sunken: #eff4f5;
-  --line: #d2dee1;
-  --line-strong: #a6bcc2;
+  --plane: #0b1923;
+  --panel: #102433;
+  --raised: #173245;
+  --sunken: #0d1f2d;
+  --line: #1e3b4f;
+  --line-strong: #2d536d;
 
-  --ink: #0e2a33;
-  --ink-2: #43606a;
-  --ink-3: #587580;
+  --ink: #e2ecf2;
+  --ink-2: #a9bfcd;
+  --ink-3: #839fb1;
 
-  --h1: #1a63c4;
-  --h2: #a3307f;
-  --h3: #14938d;
-  --h4: #6a4ce2;
-  --h0: #9ab0b7;
+  --nav-bg: #071622;
+  --nav-bg-2: #05111b;
+  --nav-line: rgb(255 255 255 / 0.08);
+  --nav-ink: #cbd5e1;
+  --nav-muted: #7a94a8;
 
-  --ok: #16884f;
-  --warn: #d98e00;
-  --crit: #cf3431;
-  --ok-ink: #0f6f3f;
-  --warn-ink: #8a5600;
-  --crit-ink: #b0201e;
-  --crit-wash: rgb(207 52 49 / 0.1);
-  --warn-wash: rgb(217 142 0 / 0.13);
+  --accent: #14b8a6;
+  --accent-strong: #2dd4bf;
+  --accent-soft: rgb(20 184 166 / 0.18);
+  --accent-wash: rgb(20 184 166 / 0.14);
+
+  --h1: #2dd4bf;
+  --h2: #38bdf8;
+  --h3: #818cf8;
+  --h4: #a78bfa;
+  --h0: #64748b;
+
+  --ok: #34d399;
+  --warn: #f59e0b;
+  --crit: #ef4444;
+  --ok-ink: #6ee7b7;
+  --warn-ink: #fcd34d;
+  --crit-ink: #fca5a5;
+  --ok-wash: rgb(16 185 129 / 0.16);
+  --crit-wash: rgb(239 68 68 / 0.16);
+  --warn-wash: rgb(245 158 11 / 0.15);
   --on-crit: #ffffff;
 
-  --focus: #0b6fa4;
-  --shadow: 0 12px 32px rgb(14 42 51 / 0.2);
+  --focus: #2dd4bf;
+  --card-shadow: 0 2px 8px rgb(2 10 18 / 0.45);
+  --shadow: 0 12px 32px rgb(2 12 16 / 0.55);
 }
